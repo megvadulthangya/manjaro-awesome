@@ -1,6 +1,6 @@
 --- a/common/inc/nv-linux.h
 +++ b/common/inc/nv-linux.h
-@@ -1546,9 +1546,14 @@
+@@ -1546,9 +1546,17 @@
      void *data;
  } nv_work_t;
  
@@ -13,25 +13,103 @@
 +void NV_API_CALL nv_workqueue_complete(void);
 +void NV_API_CALL nv_workqueue_flush(void);
 +
++int nvidia_wq_queue(nv_task_t *work);
++void nvidia_wq_flush(void);
++
 +#define NV_WORKQUEUE_SCHEDULE(work) nv_workqueue_schedule(work)
 +#define NV_WORKQUEUE_FLUSH() nv_workqueue_flush()
  #if (NV_INIT_WORK_ARGUMENT_COUNT == 2)
  #define NV_WORKQUEUE_INIT(tq,handler,data)             \
-     {                                                  \
+     {
+--- a/nvidia/nvidia.Kbuild
++++ b/nvidia/nvidia.Kbuild
+@@ -1,2 +1,4 @@
+ obj-m += nvidia.o
++obj-m += nvidia-wq.o
++nvidia-wq-y := nvidia/nv-workqueue.o
+ nvidia-y := $(NVIDIA_OBJECTS)
+--- /dev/null
++++ b/nvidia/nv-workqueue.c
+@@ -0,0 +1,63 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Dedicated workqueue for the NVIDIA 390xx kernel module.
++ *
++ * The helper is GPL-licensed because workqueue allocation and destruction
++ * are GPL-only kernel APIs. The proprietary nvidia.ko module uses only the
++ * non-GPL exported queue and flush wrappers below.
++ */
++
++#include <linux/errno.h>
++#include <linux/export.h>
++#include <linux/init.h>
++#include <linux/module.h>
++#include <linux/version.h>
++#include <linux/workqueue.h>
++
++static struct workqueue_struct *nvidia_390xx_wq;
++
++int nvidia_wq_queue(struct work_struct *work);
++void nvidia_wq_flush(void);
++
++int nvidia_wq_queue(struct work_struct *work)
++{
++    return queue_work(nvidia_390xx_wq, work);
++}
++EXPORT_SYMBOL(nvidia_wq_queue);
++
++void nvidia_wq_flush(void)
++{
++    __flush_workqueue(nvidia_390xx_wq);
++}
++EXPORT_SYMBOL(nvidia_wq_flush);
++
++static int __init nvidia_wq_module_init(void)
++{
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
++    nvidia_390xx_wq = alloc_workqueue("nvidia-390xx", WQ_PERCPU, 0);
++#else
++    nvidia_390xx_wq = alloc_workqueue("nvidia-390xx", 0, 0);
++#endif
++
++    if (nvidia_390xx_wq == NULL)
++        return -ENOMEM;
++
++    return 0;
++}
++
++static void __exit nvidia_wq_module_exit(void)
++{
++    if (nvidia_390xx_wq != NULL)
++    {
++        drain_workqueue(nvidia_390xx_wq);
++        destroy_workqueue(nvidia_390xx_wq);
++        nvidia_390xx_wq = NULL;
++    }
++}
++
++module_init(nvidia_wq_module_init);
++module_exit(nvidia_wq_module_exit);
++
++MODULE_DESCRIPTION("Dedicated workqueue for NVIDIA 390xx");
++MODULE_LICENSE("GPL");
++
 --- a/nvidia/os-interface.c
 +++ b/nvidia/os-interface.c
-@@ -9,6 +9,10 @@
+@@ -9,6 +9,12 @@
   */
  
  #define  __NO_VERSION__
 +#include <linux/atomic.h>
 +#include <linux/errno.h>
 +#include <linux/spinlock.h>
++#include <linux/version.h>
 +#include <linux/wait.h>
++#include <linux/workqueue.h>
  #include "nv-misc.h"
  
  #include "os-interface.h"
-@@ -17,6 +21,11 @@
+@@ -17,6 +23,11 @@
  #include "nv-time.h"
  #include "nv-gpu-numa.h"
  
@@ -43,10 +121,20 @@
  #define MAX_ERROR_STRING 512
  static char nv_error_string[MAX_ERROR_STRING];
  nv_spinlock_t nv_error_string_lock;
-@@ -1002,6 +1011,87 @@
+@@ -1002,6 +1013,112 @@
      }
  }
  
++/*
++ * All NVIDIA work items are placed on a private queue. In particular, do
++ * not flush system_wq/system_percpu_wq: unrelated kernel work such as
++ * delayed_fput may execute NVIDIA file-release paths on those queues.
++ */
++static void nv_workqueue_flush_private_queue(void)
++{
++    nvidia_wq_flush();
++}
++
 +int NV_API_CALL nv_workqueue_init(void)
 +{
 +    unsigned long flags;
@@ -73,6 +161,11 @@
 +{
 +    unsigned long flags;
 +
++    /*
++     * Keep accepting chained work until the NVIDIA pending count reaches
++     * zero. The scheduling function queues work while holding the same
++     * lock, so no accepted item can remain unqueued when we close the gate.
++     */
 +    for (;;)
 +    {
 +        wait_event(nv_workqueue_wait_queue,
@@ -89,11 +182,16 @@
 +
 +        spin_unlock_irqrestore(&nv_workqueue_state_lock, flags);
 +    }
++
++    /* Wait for the final callback to return, not merely to decrement pending. */
++    nv_workqueue_flush_private_queue();
 +}
 +
 +int NV_API_CALL nv_workqueue_schedule(nv_task_t *work)
 +{
 +    unsigned long flags;
++    int queued;
++    int wake = 0;
 +
 +    spin_lock_irqsave(&nv_workqueue_state_lock, flags);
 +
@@ -105,15 +203,17 @@
 +
 +    atomic_inc(&nv_workqueue_pending);
 +
++    /* Queue before releasing the lock so shutdown cannot miss this item. */
++    queued = nvidia_wq_queue(work);
++    if (!queued)
++        wake = atomic_dec_and_test(&nv_workqueue_pending);
++
 +    spin_unlock_irqrestore(&nv_workqueue_state_lock, flags);
 +
-+    if (schedule_work(work))
-+        return 1;
-+
-+    if (atomic_dec_and_test(&nv_workqueue_pending))
++    if (wake)
 +        wake_up(&nv_workqueue_wait_queue);
 +
-+    return 0;
++    return queued;
 +}
 +
 +void NV_API_CALL nv_workqueue_complete(void)
@@ -126,12 +226,15 @@
 +{
 +    wait_event(nv_workqueue_wait_queue,
 +               atomic_read(&nv_workqueue_pending) == 0);
++
++    /* __flush_workqueue() waits for the callback itself to return. */
++    nv_workqueue_flush_private_queue();
 +}
 +
  static void os_execute_work_item(
      NV_WORKQUEUE_DATA_T *data
  )
-@@ -1009,16 +1099,19 @@
+@@ -1009,16 +1126,19 @@
      nv_work_t *work = NV_WORKQUEUE_UNPACK_DATA(data);
      nvidia_stack_t *sp = NULL;
  
@@ -157,7 +260,7 @@
  }
  
  NV_STATUS NV_API_CALL os_queue_work_item(
-@@ -1037,7 +1130,12 @@
+@@ -1037,7 +1157,12 @@
  
      NV_WORKQUEUE_INIT(&work->task, os_execute_work_item,
                        (void *)work);
@@ -171,19 +274,75 @@
  
      return NV_OK;
  }
+--- a/common/inc/nv.h
++++ b/common/inc/nv.h
+@@ -470,5 +470,6 @@
+ #define NV_FLAG_GVI_INTR_EN            0x0400
+ #define NV_FLAG_PERSISTENT_SW_STATE    0x0800
+ #define NV_FLAG_IN_RECOVERY            0x1000
+ #define NV_FLAG_SKIP_CFG_CHECK         0x2000
+ #define NV_FLAG_UNBIND_LOCK            0x4000
++#define NV_FLAG_GVI_STOPPING            0x8000
 --- a/nvidia/nv-gvi.c
 +++ b/nvidia/nv-gvi.c
-@@ -48,6 +48,7 @@
+@@ -29,8 +29,9 @@
+     NvU32 need_to_run_bottom_half = 0;
+     BOOL ret = TRUE;
+ 
+     ret = rm_gvi_isr(nvl->sp[NV_DEV_STACK_ISR], nv, &need_to_run_bottom_half);
+-    if (need_to_run_bottom_half && !(nv->flags & NV_FLAG_GVI_IN_SUSPEND))
++    if (need_to_run_bottom_half &&
++        !(nv->flags & (NV_FLAG_GVI_IN_SUSPEND | NV_FLAG_GVI_STOPPING)))
+     {
+         NV_WORKQUEUE_SCHEDULE(&nvl->work.task);
+     }
+@@ -48,4 +52,6 @@
      nv  = NV_STATE_PTR(nvl);
  
-     rm_gvi_bh(nvl->sp[NV_DEV_STACK_ISR_BH], nv);
+-    rm_gvi_bh(nvl->sp[NV_DEV_STACK_ISR_BH], nv);
++    if (!(nv->flags & NV_FLAG_GVI_STOPPING))
++        rm_gvi_bh(nvl->sp[NV_DEV_STACK_ISR_BH], nv);
 +    nv_workqueue_complete();
  }
- 
- #if defined(NV_PM_SUPPORT_DEVICE_DRIVER_MODEL)
+@@ -82,13 +85,16 @@
+-    status = rm_shutdown_gvi_device(sp, nv);
++    nv->flags |= NV_FLAG_GVI_IN_SUSPEND;
++
++    synchronize_irq(nv->interrupt_line);
++    NV_WORKQUEUE_FLUSH();
++
++    status = rm_shutdown_gvi_device(sp, nv);
+     if (status != 0)
+     {
++        nv->flags &= ~NV_FLAG_GVI_IN_SUSPEND;
+         nv_printf(NV_DBG_ERRORS, "NVGVI: failed to stop gvi!\n");
+         goto failed;
+     }
+-        
+-    nv->flags |= NV_FLAG_GVI_IN_SUSPEND;
+-
+-    NV_WORKQUEUE_FLUSH();
+-
++    synchronize_irq(nv->interrupt_line);
++
+     status = rm_gvi_suspend(sp, nv);
+     if (status != 0)
+@@ -131,6 +137,9 @@
+     nv = NV_STATE_PTR(lnv);
+-    status = rm_gvi_resume(sp, nv);
+-    if (status == NV_OK)
+-        nv->flags &= ~NV_FLAG_GVI_IN_SUSPEND;
++    /* rm_gvi_resume reenables GVI interrupts before it returns. */
++    /* Open the bottom-half gate first so a pending IRQ is not lost. */
++    nv->flags &= ~NV_FLAG_GVI_IN_SUSPEND;
++    status = rm_gvi_resume(sp, nv);
++    if (status != NV_OK)
++        nv->flags |= NV_FLAG_GVI_IN_SUSPEND;
+     nv_kmem_cache_free_stack(sp);
+     return status;
 --- a/nvidia/nv.c
 +++ b/nvidia/nv.c
-@@ -854,8 +854,19 @@
+@@ -854,7 +854,18 @@
  
      }
  
@@ -202,20 +361,71 @@
 +        nv_workqueue_shutdown();
          nv_kmem_cache_free_stack(sp);
          NV_KMEM_CACHE_DESTROY(nvidia_stack_t_cache);
-         nv_printf(NV_DBG_ERRORS, "NVRM: rm_init_rm() failed!\n");
-@@ -1144,6 +1155,7 @@
+@@ -1144,5 +1155,6 @@
      nv_unregister_chrdev((void *)&nv_fops);
  
  failed4:
 +    nv_workqueue_shutdown();
      nv_lock_destroy_locks(sp, nv);
      rm_shutdown_rm(sp);
- 
-@@ -1197,6 +1209,7 @@
- 
+@@ -1197,4 +1209,5 @@
      nv_unregister_chrdev((void *)&nv_fops);
  
 +    nv_workqueue_shutdown();
      nv_lock_destroy_locks(sp, nv);
  
-     // Shutdown the resource manager
+@@ -1582,13 +1595,14 @@
+     if (NV_IS_GVI_DEVICE(nv))
+     {
++        nvl->work.data = (void *)nvl;
++        NV_WORKQUEUE_INIT(&nvl->work.task, nv_gvi_kern_bh,
++                          (void *)&nvl->work);
++        nv->flags &= ~NV_FLAG_GVI_STOPPING;
+         rc = request_irq(nv->interrupt_line, nv_gvi_kern_isr, IRQF_SHARED,
+                          nv_device_name, (void *)nvl);
+         if (rc == 0)
+         {
+-            nvl->work.data = (void *)nvl;
+-            NV_WORKQUEUE_INIT(&nvl->work.task, nv_gvi_kern_bh,
+-                              (void *)&nvl->work);
+-            nv->flags &= ~NV_FLAG_GVI_STOPPING;
+             rm_init_gvi_device(sp, nv);
+             goto done;
+         }
+     }
+@@ -1894,6 +1908,9 @@
+     if (NV_IS_GVI_DEVICE(nv))
+     {
+-        rm_shutdown_gvi_device(sp, nv);
++        nv->flags |= NV_FLAG_GVI_STOPPING;
++        synchronize_irq(nv->interrupt_line);
+         NV_WORKQUEUE_FLUSH();
++        rm_shutdown_gvi_device(sp, nv);
++        synchronize_irq(nv->interrupt_line);
+         free_irq(nv->interrupt_line, (void *)nvl);
+     }
+@@ -4110,11 +4127,23 @@
+     if ((nv->flags & NV_FLAG_PERSISTENT_SW_STATE) || (nv->flags & NV_FLAG_OPEN))
+     {
+         if (nv->flags & NV_FLAG_PERSISTENT_SW_STATE)
+         {
+             rm_disable_gpu_state_persistence(sp, nv);
+         }
+-        nv_shutdown_adapter(sp, nv, nvl);
++        if (NV_IS_GVI_DEVICE(nv))
++        {
++            nv->flags |= NV_FLAG_GVI_STOPPING;
++            synchronize_irq(nv->interrupt_line);
++            NV_WORKQUEUE_FLUSH();
++            rm_shutdown_gvi_device(sp, nv);
++            synchronize_irq(nv->interrupt_line);
++            free_irq(nv->interrupt_line, (void *)nvl);
++        }
++        else
++        {
++            nv_shutdown_adapter(sp, nv, nvl);
++        }
+         nv_dev_free_stacks(nvl);
+     }
+ 
+     nv_destroy_ibmnpu_info(nv);
