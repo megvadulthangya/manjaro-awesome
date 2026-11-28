@@ -577,6 +577,21 @@ EOF_HEADER
     echo ">>> DKMS workaround hozzáadva a kernel/Makefile tetejére."
 
     # -------------------------------------------------------------------------
+    # NVIDIA-WQ HELPER MODULE — REQUIRED HARD DEPENDENCY
+    #
+    # nvidia.ko imports nvidia_wq_queue() and nvidia_wq_flush() from
+    # the separate GPL-licensed nvidia-wq.ko helper module.
+    #
+    # Kbuild/MODPOST records this as a hard module dependency in nvidia.ko's
+    # .modinfo "depends" field. depmod exposes it through modules.dep,
+    # allowing modprobe to resolve the dependency automatically.
+    #
+    # Keep nvidia-wq registered as a DKMS-built module. It is required for
+    # nvidia.ko to load; it is not an optional helper or a soft dependency.
+    #
+    # Verified: modinfo -F depends nvidia.ko reports nvidia-wq.
+    # Both modules also have matching vermagic on the tested kernels.
+    # -------------------------------------------------------------------------
     # 4. DKMS dkms.conf előkészítése — 390-nél 5 modul.
     # -------------------------------------------------------------------------
     sed -i "s/__VERSION_STRING/${pkgver}/" dkms.conf
