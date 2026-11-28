@@ -14,7 +14,7 @@ pkgname=('etlegacy' 'etlegacy-mod')
 
 # Kezdőérték: a Hokibot sikeres build után visszaírja ide az artifact tényleges
 # verzióját. A letöltendő upstream verziót ettől függetlenül a _ver határozza meg.
-pkgver=2.86.0
+pkgver=2.86.2
 pkgrel=1
 
 # A makepkg fakeroot csomagolási fázisa külön folyamatban futhat, amely ismét
