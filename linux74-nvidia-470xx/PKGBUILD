@@ -2,7 +2,7 @@
 # Contributor: Bernhard Landauer <bernhard@manjaro.org>
 # Contributor: Thomas Baechler <thomas@archlinux.org>
 
-_linuxprefix=linux73
+_linuxprefix=linux74
 
 pkgname="${_linuxprefix}-nvidia-470xx"
 pkgver=470.256.02
