@@ -12,27 +12,39 @@
 #pkgbase=etlegacy
 pkgname=('etlegacy' 'etlegacy-mod')
 
-# Dummy érték, a pkgver() úgyis felülírja. A builder hiába írja bele a
-# legutóbb buildelt verziót, mi nem használjuk sehol, mert minden a _ver
-# változóra épül.
+# Kezdőérték: a Hokibot sikeres build után visszaírja ide az artifact tényleges
+# verzióját. A letöltendő upstream verziót ettől függetlenül a _ver határozza meg.
 pkgver=2.86.0
 pkgrel=1
 
-# Ezeket a builder nem ismeri, ezért nem írja felül. A legfrissebb stabil
-# git tag lekérése a GitHub API-ról, fallback a 2.84.0-ra.
-_ver=$(curl -s --max-time 15 "https://api.github.com/repos/etlegacy/etlegacy/tags" 2>/dev/null \
-       | grep -oP '"name":\s*"v?\K[0-9]+\.[0-9]+\.[0-9]+' \
-       | sort -V | tail -1)
-: "${_ver:=2.84.0}"
+# A makepkg fakeroot csomagolási fázisa külön folyamatban futhat, amely ismét
+# betölti a PKGBUILD-et. Az első betöltéskor lekért értékeket exportáljuk, így
+# a fakeroot folyamat ugyanazt a verziópárt örökli, és nem kérdezi le újra a
+# GitHub API-t / letöltési oldalt. Új makepkg futás új környezetet kap, ezért
+# a következő buildnél ismét a legfrissebb verzió kerül lekérésre.
+if [[ -n "${ETLEGACY_PKGBUILD_SOURCE_VERSION:-}" && -n "${ETLEGACY_PKGBUILD_BINARY_VERSION:-}" ]]; then
+    _ver="$ETLEGACY_PKGBUILD_SOURCE_VERSION"
+    _bver="$ETLEGACY_PKGBUILD_BINARY_VERSION"
+else
+    # Legfrissebb stabil GitHub tag, fallback az eredeti 2.84.0 értékre.
+    _ver=$(curl -fsSL --retry 3 --retry-delay 2 --retry-connrefused --max-time 30 \
+        "https://api.github.com/repos/etlegacy/etlegacy/tags" 2>/dev/null \
+        | grep -oP '"name":\s*"v?\K[0-9]+\.[0-9]+\.[0-9]+' \
+        | sort -V | tail -1)
+    : "${_ver:=2.84.0}"
 
-# A legfrissebb stabil bináris azonosító a letöltési oldalról, fallback 715.
-_bver=$(curl -sL --max-time 15 https://www.etlegacy.com/download 2>/dev/null \
+    # Legfrissebb stabil bináris azonosító a letöltési oldalról, fallback 715.
+    _bver=$(curl -fsSL --retry 3 --retry-delay 2 --retry-connrefused --max-time 30 \
+        https://www.etlegacy.com/download 2>/dev/null \
         | grep -oP 'file/\K[0-9]+' \
         | sort -n | tail -1)
-: "${_bver:=715}"
+    : "${_bver:=715}"
 
-# Belső használatú azonosító az URL-ekhez és az útvonalakhoz. A builder
-# ezt nem bántja, mert underscore prefixe van.
+    export ETLEGACY_PKGBUILD_SOURCE_VERSION="$_ver"
+    export ETLEGACY_PKGBUILD_BINARY_VERSION="$_bver"
+fi
+
+# Belső használatú azonosító az URL-ekhez és az útvonalakhoz.
 _pkgbase=etlegacy
 
 arch=('x86_64' 'aarch64')
@@ -45,18 +57,16 @@ makedepends=('cmake' 'zip' 'alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew'
 source=("${_pkgbase}-${_ver}.tar.gz::https://github.com/etlegacy/${_pkgbase}/archive/v${_ver}.tar.gz"
         "${_pkgbase}-binary-${_bver}.tar.gz::https://www.etlegacy.com/download/file/${_bver}")
 
-# Dinamikus verzióknál nincs értelme statikus hash-nek. A HTTPS + megbízható
-# forrás az elsődleges védelem.
+# Dinamikus verzióknál nincs statikus hash.
 sha256sums=('SKIP' 'SKIP')
 
-# A tényleges csomagverziót itt adjuk vissza. Ez felülírja a fájl elején
-# lévő dummy pkgver=0-t, és a builder által beírt értéket is.
+# A tényleges upstream verziót adja vissza.
 pkgver() {
     echo "$_ver"
 }
 
 build() {
-    cd "$_pkgbase-$_ver"
+    cd "${srcdir}/${_pkgbase}-${_ver}"
 
     export CFLAGS="-march=x86-64 -mtune=generic -O2 -pipe -fno-plt -fexceptions \
         -Wp,-D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security \
@@ -96,7 +106,7 @@ package_etlegacy() {
             'etc/xdg/etlegacy/etmain/objectivecycle.cfg')
     install=etlegacy.install
 
-    cd "$_pkgbase-$_ver"
+    cd "${srcdir}/${_pkgbase}-${_ver}"
 
     # engine
     make DESTDIR="$pkgdir/" install
