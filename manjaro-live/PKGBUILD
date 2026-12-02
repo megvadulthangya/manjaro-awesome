@@ -10,7 +10,7 @@ pkgname=(
   'manjaro-live-portable-efi'
 )
 pkgbase=manjaro-live
-pkgver=20261201
+pkgver=20261202
 pkgrel=1
 pkgdesc="Manjaro Linux live session"
 arch=('any')
@@ -48,10 +48,14 @@ package_manjaro-live-openrc() {
 
 package_manjaro-live-systemd() {
   pkgdesc="Manjaro Linux live systemd units"
-  depends=('systemd' 'manjaro-live-base')
+  depends=('systemd' 'manjaro-live-base' 'networkmanager')
 
   cd manjaro-tools-livecd
   make PREFIX='/usr' DESTDIR="${pkgdir}" install_sd
+
+  install -Dm0755 \
+    "${srcdir}/manjaro-tools-livecd/bin/90-mirrors-live" \
+    "${pkgdir}/usr/lib/NetworkManager/dispatcher.d/90-mirrors-live"
 }
 
 package_manjaro-live-skel() {
