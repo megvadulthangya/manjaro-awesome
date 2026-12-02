@@ -11,7 +11,7 @@ pkgname=(
 )
 pkgbase=manjaro-live
 pkgver=20261202
-pkgrel=2
+pkgrel=3
 pkgdesc="Manjaro Linux live session"
 arch=('any')
 url="https://code.manjaro.org/tools/manjaro-tools-livecd"
