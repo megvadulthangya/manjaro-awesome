@@ -9,7 +9,7 @@ LOCAL_PACKAGES = [
     "linux-next",
     "lua-json-git",
     "awesome-retain-git",
-    "mhwd",
+#    "mhwd",
     "xnviewmp-old",
     "cuda-9.1",
     "mpatch-git",
