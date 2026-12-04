@@ -1,0 +1,117 @@
+
+diff --git a/conftest.sh b/conftest.sh
+--- a/conftest.sh
++++ b/conftest.sh
+@@ -3172,1 +3172,26 @@
++        drm_atomic_state_create_callbacks)
++            #
++            # Determine if DRM atomic state creation callbacks and the
++            # subclass state initialization helpers are present.
++            #
++            CODE="
++            #if defined(NV_DRM_DRM_ATOMIC_HELPER_H_PRESENT)
++            #include <drm/drm_atomic_helper.h>
++            #endif
++            void conftest_drm_atomic_state_create_callbacks(
++                    struct drm_plane_funcs *plane_funcs,
++                    struct drm_crtc_funcs *crtc_funcs,
++                    struct drm_plane_state *plane_state,
++                    struct drm_crtc_state *crtc_state,
++                    struct drm_plane *plane,
++                    struct drm_crtc *crtc)
++            {
++                plane_funcs->atomic_create_state = NULL;
++                crtc_funcs->atomic_create_state = NULL;
++                __drm_atomic_helper_plane_state_init(plane_state, plane);
++                __drm_atomic_helper_crtc_state_init(crtc_state, crtc);
++            }"
++
++            compile_check_conftest "$CODE" "NV_DRM_ATOMIC_STATE_CREATE_CALLBACKS_PRESENT" "" "types"
++        ;;
++
+         drm_atomic_helper_crtc_destroy_state_has_crtc_arg)
+             #
+             # Determine if __drm_atomic_helper_crtc_destroy_state() has 'crtc'
+diff --git a/nvidia-drm/nvidia-drm.Kbuild b/nvidia-drm/nvidia-drm.Kbuild
+--- a/nvidia-drm/nvidia-drm.Kbuild
++++ b/nvidia-drm/nvidia-drm.Kbuild
+@@ -93,3 +93,4 @@
+ NV_CONFTEST_TYPE_COMPILE_TESTS += vm_ops_fault_removed_vma_arg
+ NV_CONFTEST_TYPE_COMPILE_TESTS += drm_atomic_helper_crtc_destroy_state_has_crtc_arg
+ NV_CONFTEST_TYPE_COMPILE_TESTS += drm_atomic_helper_plane_destroy_state_has_plane_arg
++NV_CONFTEST_TYPE_COMPILE_TESTS += drm_atomic_state_create_callbacks
+diff --git a/nvidia-drm/nvidia-drm-crtc.c b/nvidia-drm/nvidia-drm-crtc.c
+--- a/nvidia-drm/nvidia-drm-crtc.c
++++ b/nvidia-drm/nvidia-drm-crtc.c
+@@ -398,3 +398,19 @@
+ }
+ 
++#if defined(NV_DRM_ATOMIC_STATE_CREATE_CALLBACKS_PRESENT)
++static struct drm_plane_state *
++nv_drm_plane_atomic_create_state(struct drm_plane *plane)
++{
++    struct nv_drm_plane_state *nv_plane_state =
++        nv_drm_calloc(1, sizeof(*nv_plane_state));
++
++    if (nv_plane_state == NULL) {
++        return ERR_PTR(-ENOMEM);
++    }
++
++    __drm_atomic_helper_plane_state_init(&nv_plane_state->base, plane);
++
++    return &nv_plane_state->base;
++}
++#endif
++
+ static struct drm_plane_state *
+ nv_drm_plane_atomic_duplicate_state(struct drm_plane *plane)
+ {
+@@ -439,9 +455,13 @@
+ static const struct drm_plane_funcs nv_plane_funcs = {
+     .update_plane           = drm_atomic_helper_update_plane,
+     .disable_plane          = drm_atomic_helper_disable_plane,
+     .destroy                = nv_drm_plane_destroy,
++#if defined(NV_DRM_ATOMIC_STATE_CREATE_CALLBACKS_PRESENT)
++    .atomic_create_state    = nv_drm_plane_atomic_create_state,
++#else
+     .reset                  = drm_atomic_helper_plane_reset,
++#endif
+     .atomic_get_property    = nv_drm_plane_atomic_get_property,
+     .atomic_set_property    = nv_drm_plane_atomic_set_property,
+     .atomic_duplicate_state = nv_drm_plane_atomic_duplicate_state,
+@@ -498,3 +518,19 @@
+ }
+ 
++#if defined(NV_DRM_ATOMIC_STATE_CREATE_CALLBACKS_PRESENT)
++static struct drm_crtc_state *
++nv_drm_crtc_atomic_create_state(struct drm_crtc *crtc)
++{
++    struct nv_drm_crtc_state *nv_state =
++        nv_drm_calloc(1, sizeof(*nv_state));
++
++    if (nv_state == NULL) {
++        return ERR_PTR(-ENOMEM);
++    }
++
++    __drm_atomic_helper_crtc_state_init(&nv_state->base, crtc);
++
++    return &nv_state->base;
++}
++#endif
++
+ /**
+  * nv_drm_atomic_crtc_duplicate_state - crtc state duplicate hook
+  * @crtc: DRM crtc
+@@ -558,7 +590,11 @@
+ static struct drm_crtc_funcs nv_crtc_funcs = {
+     .set_config             = drm_atomic_helper_set_config,
+     .page_flip              = drm_atomic_helper_page_flip,
++#if defined(NV_DRM_ATOMIC_STATE_CREATE_CALLBACKS_PRESENT)
++    .atomic_create_state    = nv_drm_crtc_atomic_create_state,
++#else
+     .reset                  = drm_atomic_helper_crtc_reset,
++#endif
+     .destroy                = nv_drm_crtc_destroy,
+     .atomic_duplicate_state = nv_drm_atomic_crtc_duplicate_state,
+     .atomic_destroy_state   = nv_drm_atomic_crtc_destroy_state,
+ };

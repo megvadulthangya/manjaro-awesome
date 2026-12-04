@@ -1,0 +1,27 @@
+Subject: [PATCH] nvidia: check VMA refcount cleanup result
+
+Handle the return value of refcount_sub_and_test() in the
+interrupted VMA locking cleanup path.
+
+Match the existing detached-refcount check used by
+nv_vma_start_write().
+
+---
+ nvidia/nv-mmap.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/nvidia/nv-mmap.c b/nvidia/nv-mmap.c
+--- a/nvidia/nv-mmap.c
++++ b/nvidia/nv-mmap.c
+@@ -845,7 +845,10 @@
+     if (interrupted)
+     {
++        NvBool detached;
++
+         // Clean up on error: release refcount and dep_map
+-        refcount_sub_and_test(NV_VMA_LOCK_OFFSET, &vma->vm_refcnt);
++        detached = refcount_sub_and_test(NV_VMA_LOCK_OFFSET, &vma->vm_refcnt);
+         rwsem_release(&vma->vmlock_dep_map, _RET_IP_);
++        WARN_ON_ONCE(detached);
+         return NV_FALSE;
+     }

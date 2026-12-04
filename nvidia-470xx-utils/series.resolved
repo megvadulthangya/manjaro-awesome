@@ -55,3 +55,5 @@ conftest-verbose.patch
 use-kbuild-compiler.patch
 use-kbuild-flags.patch
 conftest-prefer-arch-headers.patch
+0092-fix-refcount-sub-and-test-warn-unused-result.patch
+470xx-drm-atomic-state-create-callbacks.patch
