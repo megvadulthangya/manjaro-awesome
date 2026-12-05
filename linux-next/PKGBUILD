@@ -172,7 +172,6 @@ source=(
   config
   series.resolved
   0002-drivers-firmware-skip-simpledrm-if-nvidia-drm.modese.patch
-  0000-drm-amdgpu-fix-race-condition-in-amdgpu_vm_wait_idle-during-process-kill.patch
   0001-drm-amd-Sanity-check-custom-brightness-curve-data-po.patch
   0000-usb-vhci-hcd-Unconditionally-allow-system-suspend.patch
   0999-patch_realtek.patch
@@ -183,11 +182,10 @@ source=(
   0000-iwlwifi-fix.patch
 )
 
-sha256sums=('3f71fa3e9df9555017f3e2614738b50e3cf120212814f97b3a627f7e2851df52'
+sha256sums=('SKIP'
             '80282f72c636a69f84af13a7c2a3a281281eb1cc74deee68423b0d662ba08aa7'
-            'b8640c652e977d3d99f735f226f580c49331a3148fa903c3e80848727a2be411'
+            '9adb72e87b19bac55b288327c3d7472734ad2d19c5b0a3d74f03e348961678e7'
             'c21170eba77438abb8b8ab02aeccf16bfb2467a01303509945aa6b3a0fd16d31'
-            '37f3222fafbe67dec3740933be37867e0c378468f71e9a6d5d6a07c2a2a568fe'
             'cacb08b2f43a9fd09053bffaacc4b7bdf8381772f26e61825fb696ded100af57'
             '512032c6b93fce24254da6cace7bf101c8f7c824761a0f99deed4b7724ac6f3e'
             '103688f3fceff664c919d94faab7a6948880710641110eaa71fe107ee06c37e9'
