@@ -1,0 +1,40 @@
+diff --git a/conftest.sh b/conftest.sh
+--- a/conftest.sh
++++ b/conftest.sh
+@@ -4141,1 +4141,19 @@
+-        proc_ops)
++        drm_connector_funcs_has_atomic_create_state)
++            #
++            # Determine whether struct drm_connector_funcs provides the
++            # atomic_create_state callback and its helper.
++            #
++            CODE="
++            #include <drm/drm_connector.h>
++            #include <drm/drm_atomic_state_helper.h>
++            void conftest_drm_connector_funcs_has_atomic_create_state(void) {
++                struct drm_connector_funcs funcs = {
++                    .atomic_create_state = drm_atomic_helper_connector_create_state,
++                };
++                (void)funcs;
++            }"
++
++            compile_check_conftest "$CODE" "NV_DRM_CONNECTOR_FUNCS_HAS_ATOMIC_CREATE_STATE" "" "types"
++        ;;
++
++        proc_ops)
+diff --git a/nvidia-drm/nvidia-drm.Kbuild b/nvidia-drm/nvidia-drm.Kbuild
+--- a/nvidia-drm/nvidia-drm.Kbuild
++++ b/nvidia-drm/nvidia-drm.Kbuild
+@@ -99,1 +99,2 @@
+ NV_CONFTEST_TYPE_COMPILE_TESTS += dma_fence_init_has_flags
++NV_CONFTEST_TYPE_COMPILE_TESTS += drm_connector_funcs_has_atomic_create_state
+diff --git a/nvidia-drm/nvidia-drm-connector.c b/nvidia-drm/nvidia-drm-connector.c
+--- a/nvidia-drm/nvidia-drm-connector.c
++++ b/nvidia-drm/nvidia-drm-connector.c
+@@ -224,1 +224,5 @@
+-    .reset                  = drm_atomic_helper_connector_reset,
++#if defined(NV_DRM_CONNECTOR_FUNCS_HAS_ATOMIC_CREATE_STATE)
++    .atomic_create_state    = drm_atomic_helper_connector_create_state,
++#else
++    .reset                  = drm_atomic_helper_connector_reset,
++#endif

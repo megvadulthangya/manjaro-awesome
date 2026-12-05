@@ -1,0 +1,36 @@
+diff --git a/conftest.sh b/conftest.sh
+--- a/conftest.sh
++++ b/conftest.sh
+@@ -4127,1 +4127,15 @@
+-        proc_ops)
++        dma_fence_init_has_flags)
++            #
++            # Determine whether dma_fence_init() takes the initial flags
++            # argument.
++            #
++            CODE="
++            #include <linux/dma-fence.h>
++            void conftest_dma_fence_init_has_flags(void) {
++                dma_fence_init(NULL, NULL, NULL, 0, 0, 0UL);
++            }"
++
++            compile_check_conftest "$CODE" "NV_DMA_FENCE_INIT_HAS_FLAGS" "" "types"
++        ;;
++
++        proc_ops)
+diff --git a/nvidia-drm/nvidia-drm.Kbuild b/nvidia-drm/nvidia-drm.Kbuild
+--- a/nvidia-drm/nvidia-drm.Kbuild
++++ b/nvidia-drm/nvidia-drm.Kbuild
+@@ -98,1 +98,2 @@
+ NV_CONFTEST_TYPE_COMPILE_TESTS += drm_mode_object_find_has_file_priv_arg
++NV_CONFTEST_TYPE_COMPILE_TESTS += dma_fence_init_has_flags
+diff --git a/nvidia-drm/nvidia-dma-fence-helper.h b/nvidia-drm/nvidia-dma-fence-helper.h
+--- a/nvidia-drm/nvidia-dma-fence-helper.h
++++ b/nvidia-drm/nvidia-dma-fence-helper.h
+@@ -116,1 +116,5 @@
+-    dma_fence_init(fence, ops, lock, context, seqno);
++#if defined(NV_DMA_FENCE_INIT_HAS_FLAGS)
++    dma_fence_init(fence, ops, lock, context, seqno, 0UL);
++#else
++    dma_fence_init(fence, ops, lock, context, seqno);
++#endif

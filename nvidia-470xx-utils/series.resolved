@@ -57,3 +57,7 @@ use-kbuild-flags.patch
 conftest-prefer-arch-headers.patch
 0092-fix-refcount-sub-and-test-warn-unused-result.patch
 470xx-drm-atomic-state-create-callbacks.patch
+470xx-msr-rdmsrq-compat.patch
+470xx-procfs-next-compat.patch
+470xx-dma-fence-init-flags.patch
+470xx-drm-connector-create-state.patch
