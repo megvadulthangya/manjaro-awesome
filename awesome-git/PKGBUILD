@@ -1,7 +1,7 @@
 # Maintainer: Gyöngyösi Gábor <gabor at gshoots dot hu>
 
 pkgname=awesome-git
-pkgver=4.3.1757.gbf32644ed
+pkgver=4.3.1760.ge63e0dedf
 pkgrel=1
 pkgdesc='Highly configurable framework window manager (Lua 5.5 build)'
 arch=('i686' 'x86_64')
