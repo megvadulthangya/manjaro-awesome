@@ -15,6 +15,7 @@ depends=(
   'awesome-retain-git'
   'dunst'
   'capitaine-cursors-nord-git'
+  'clockenstein'
 )
 
 makedepends=('git')
@@ -49,6 +50,10 @@ package() {
 
   if [[ -d "bin" ]]; then
     install -m755 bin/*.sh "$pkgdir/usr/local/bin/"
+
+    if [[ -f "bin/clockenstein-awesome-alarms" ]]; then
+      install -m755 bin/clockenstein-awesome-alarms "$pkgdir/usr/local/bin/"
+    fi
   fi
 
   if [[ -f rc.lua.template ]]; then
