@@ -1,7 +1,7 @@
 # Maintainer: Gyöngyösi Gábor <gabor at gshoots dot hu>
 
 pkgname=awesome-copycats-manjaro
-pkgver=r1107.a485226
+pkgver=r1108.c78243f
 pkgrel=1
 pkgdesc="Nord themed AwesomeWM configuration"
 arch=('any')
