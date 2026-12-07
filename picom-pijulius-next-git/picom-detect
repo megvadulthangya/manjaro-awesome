@@ -70,6 +70,7 @@ fi
 # --- Detect GPU ---
 print_msg detecting
 VENDOR=$(glxinfo | grep -i "OpenGL vendor string" | awk -F':' '{print $2}' | xargs)
+RENDERER=$(glxinfo | grep -i "OpenGL renderer string" | awk -F':' '{print $2}' | xargs)
 GL_VERSION=$(glxinfo | grep -i "OpenGL version string" | grep -oP '\d+\.\d+' | head -1)
 print_msg vendor
 print_msg glver
@@ -81,6 +82,8 @@ MINOR=$(echo "$GL_VERSION" | cut -d. -f2)
 # --- Choose profile ---
 if [[ "$VENDOR_CLEAN" == *"NVIDIA"* ]]; then
     PROFILE="nvidia"
+elif [[ "$RENDERER" == *"llvmpipe"* || "$RENDERER" == *"softpipe"* ]]; then
+    PROFILE="weak"
 elif [[ "$MAJOR" -lt 4 ]] || { [[ "$MAJOR" -eq 4 && "$MINOR" -lt 3 ]]; }; then
     PROFILE="weak"
 else
