@@ -9,6 +9,7 @@ LOCAL_PACKAGES = [
     "linux-next",
     "lua-json-git",
     "awesome-retain-git",
+    "artcraft-keyring",
     "mhwd",
     "xnviewmp-old",
     "cuda-9.1",

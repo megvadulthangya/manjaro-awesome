@@ -1,0 +1,29 @@
+# Maintainer: Gyöngyösi Gábor <gabor at gshoots dot hu>
+
+pkgname=artcraft-keyring
+pkgver=20261209
+pkgrel=1
+pkgdesc="ArtCraft PGP keyring"
+arch=('any')
+url="https://getartcraft.com/"
+license=('GPL-3.0-or-later')
+depends=('pacman')
+install="${pkgname}.install"
+
+source=('Makefile'
+        'artcraft.gpg'
+        'artcraft-revoked'
+        'artcraft-trusted')
+
+sha256sums=('8fe51418b023868b579cc57b9a5dcc1499108709d303d44b16e7a63ade0d8124'
+            '8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740'
+            'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+            'b727b652af57f8dd7179daa79325694fcc32ef986242d1eac2dd7faf1cdf4417')
+
+pkgver() {
+  date +%Y%m%d
+}
+
+package() {
+  make DESTDIR="${pkgdir}" install
+}
