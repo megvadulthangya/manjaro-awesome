@@ -1,18 +1,14 @@
-V=20260117
+V=20261209
 
 PREFIX = /usr
-TRUSTED= $(shell cat manjaro-awesome-trusted | cut -d: -f1)
-REVOKED= $(shell cat manjaro-awesome-revoked)
-
-update:
-	gpg --recv-keys $(TRUSTED) $(REVOKED)
-	gpg --export --armor $(TRUSTED) $(REVOKED) > manjaro-awesome.gpg
 
 install:
 	install -dm755 $(DESTDIR)$(PREFIX)/share/pacman/keyrings/
-	install -m0644 manjaro-awesome{.gpg,-revoked} $(DESTDIR)$(PREFIX)/share/pacman/keyrings/
-	install -m0644 manjaro-awesome-trusted $(DESTDIR)$(PREFIX)/share/pacman/keyrings/manjaro-awesome-trusted
+	install -m0644 artcraft.gpg artcraft-revoked $(DESTDIR)$(PREFIX)/share/pacman/keyrings/
+	install -m0644 artcraft-trusted $(DESTDIR)$(PREFIX)/share/pacman/keyrings/artcraft-trusted
 
 uninstall:
-	rm -f $(DESTDIR)$(PREFIX)/share/pacman/keyrings/manjaro-awesome{.gpg,-revoked,-trusted}
+	rm -f $(DESTDIR)$(PREFIX)/share/pacman/keyrings/artcraft.gpg
+	rm -f $(DESTDIR)$(PREFIX)/share/pacman/keyrings/artcraft-revoked
+	rm -f $(DESTDIR)$(PREFIX)/share/pacman/keyrings/artcraft-trusted
 	rmdir -p --ignore-fail-on-non-empty $(DESTDIR)$(PREFIX)/share/pacman/keyrings/
