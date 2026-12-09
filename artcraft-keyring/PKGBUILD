@@ -15,7 +15,7 @@ source=('Makefile'
         'artcraft-revoked'
         'artcraft-trusted')
 
-sha256sums=('8fe51418b023868b579cc57b9a5dcc1499108709d303d44b16e7a63ade0d8124'
+sha256sums=('6478576758c3a1588430732e14f6d3a05c72b66afa1855bd9c4f1d90ae43b0b5'
             '8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740'
             'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
             'b727b652af57f8dd7179daa79325694fcc32ef986242d1eac2dd7faf1cdf4417')
