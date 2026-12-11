@@ -6,7 +6,7 @@
 _basekernel=next
 _basever=next
 _kernelname=-MANJARO
-_commit=0caf783ff13f7742f816097f9beab830026a5983
+_commit=b9e6e52465c9671bf006314041a9f8fd5277f9b1
 _commit_short=${_commit:0:12}
 _rc=
 pkgbase=linux-next
@@ -80,7 +80,7 @@ pkgver() {
 
 # Intentionally static:
 # The GitHub builder updates this value to the last successfully built version.
-pkgver=20261204.r0.g29beb21c21ad
+pkgver=20261211.r0.gb9e6e52465c9
 
 _source_tarball="linux-next-${_commit_date}-${_commit}.tar.gz"
 _srcdir="linux-next-${_commit}"
@@ -168,7 +168,10 @@ _mpatch_debug_opts=(
 _mpatch_debug_on_failure=1
 
 source=(
-  "${_source_tarball}::https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git/snapshot/linux-next-${_commit}.tar.gz"
+  # Linaro LKFT GitLab mirror: pre-generated archives are served reliably
+  # for linux-next, unlike the on-demand cgit snapshot generator on
+  # git.kernel.org, which frequently times out on large repos.
+  "${_source_tarball}::https://gitlab.com/linaro/lkft/mirrors/next/linux-next/-/archive/${_commit}/linux-next-${_commit}.tar.gz"
   config
   series.resolved
   0002-drivers-firmware-skip-simpledrm-if-nvidia-drm.modese.patch
