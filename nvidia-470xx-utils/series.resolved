@@ -59,5 +59,6 @@ conftest-prefer-arch-headers.patch
 470xx-drm-atomic-state-create-callbacks.patch
 470xx-msr-rdmsrq-compat.patch
 470xx-procfs-next-compat.patch
+470xx-procfs-stack-allocation-fix.patch
 470xx-dma-fence-init-flags.patch
 470xx-drm-connector-create-state.patch

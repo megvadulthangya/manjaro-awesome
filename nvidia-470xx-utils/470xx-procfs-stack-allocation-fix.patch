@@ -1,0 +1,23 @@
+diff --git a/nvidia/nv-procfs.c b/nvidia/nv-procfs.c
+--- a/nvidia/nv-procfs.c
++++ b/nvidia/nv-procfs.c
+@@ -281,17 +281,18 @@ nv_procfs_open_file(
+     retval = nv_kmem_cache_alloc_stack(&sp);
+     if (retval != 0)
+     {
+         goto done;
+     }
+
++    nvlfp->fops_sp[NV_FOPS_STACK_INDEX_PROCFS] = sp;
++
+     status = os_alloc_mem((void **)&nvlfp->data, NV_PROC_WRITE_BUFFER_SIZE);
+     if (status != NV_OK)
+     {
+         retval = -ENOMEM;
+         goto done;
+     }
+
+     os_mem_set((void *)nvlfp->data, 0, NV_PROC_WRITE_BUFFER_SIZE);
+-    nvlfp->fops_sp[NV_FOPS_STACK_INDEX_PROCFS] = sp;
+
+ done:

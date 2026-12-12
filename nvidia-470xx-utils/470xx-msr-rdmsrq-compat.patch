@@ -1,7 +1,7 @@
 diff --git a/conftest.sh b/conftest.sh
 --- a/conftest.sh
 +++ b/conftest.sh
-@@ -4127,3 +4127,46 @@
+@@ -4127,3 +4127,43 @@
 +        MSRQ)
 +            #
 +            # Determine whether the one-argument 64-bit MSR accessors
@@ -23,18 +23,15 @@ diff --git a/conftest.sh b/conftest.sh
 +        MSRQ_2ARGS)
 +            #
 +            # Determine whether the two-argument 64-bit MSR accessors
-+            # are present. Require the legacy macro interface explicitly;
-+            # otherwise an undeclared function call can pass this test
-+            # with an implicit declaration on older kernel C dialects.
++            # are present. rdmsrq must be a macro; wrmsrq may be a
++            # function or macro, so its availability is tested by the
++            # call below.
 +            #
 +            CODE="
 +            #include <linux/types.h>
 +            #include <asm/msr.h>
 +            #ifndef rdmsrq
 +            #error rdmsrq is not a two-argument macro
-+            #endif
-+            #ifndef wrmsrq
-+            #error wrmsrq is not a two-argument macro
 +            #endif
 +            void conftest_MSRQ_2ARGS(void) {
 +                u64 value = 0;

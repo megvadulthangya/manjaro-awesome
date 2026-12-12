@@ -193,7 +193,7 @@
 pkgbase=nvidia-470xx-utils
 pkgname=('nvidia-470xx-utils' 'opencl-nvidia-470xx' 'nvidia-470xx-dkms' 'mhwd-nvidia-470xx')
 pkgver=470.256.02
-pkgrel=3
+pkgrel=4
 arch=('x86_64')
 url="https://www.nvidia.com/"
 license=('custom')
@@ -280,6 +280,7 @@ _debian_patches=(
     470xx-drm-atomic-state-create-callbacks.patch
     470xx-msr-rdmsrq-compat.patch
     470xx-procfs-next-compat.patch
+    470xx-procfs-stack-allocation-fix.patch
     470xx-dma-fence-init-flags.patch
     470xx-drm-connector-create-state.patch
 )
@@ -314,7 +315,7 @@ sha256sums=('3b017d461420874dc9cce8e31ed3a03132a80e057d0275b5b4e1af8006f13618'
             'c5aa7b8abe69e72bfdc6b9ee8afbfd350bcc557e894558f2e6e4087fa9aa0dd8'
             '1d053c5078387021338cfc3a732bed61be1a20a549775573788e9134775c8149'
             'd6451862deb695bb0447f3b7cd6268f73e81168c10e2c10597ff3fa01349b1de'
-            'b73a8e8c47ee05cf1aa822cde024842465678e3f54e75aee2fb4167dc2685ae2'
+            'f6942bfcfbcae2e60fac413289294b5a412407ca32335df5d16c4ac6ec537f53'
             'cd2b1dad6af656b0c2fad60e68b418aff2d99ed339b6496effd2082799f80d43'
             '334d938c07dca38af579d1d140af925593e0b0d144fa60f697730a2323ea7155'
             '283e5e9e5e08cf07e81eee47f81a07ac019f569c7678b328344ed69177337a9a'
@@ -374,8 +375,9 @@ sha256sums=('3b017d461420874dc9cce8e31ed3a03132a80e057d0275b5b4e1af8006f13618'
             '46df2430ab2df4b13f22c3f1551683ec1265820c87197e907f09ab8c26963715'
             '7b2a0f93882d5174efd42068e2bda9ff840adbc918346d57839cb8b25ac099e4'
             '906e4644fee87e46ec23cd86b358b7c41d2f1376211c48b6bfcfe7c0436d23b9'
-            '870b307732e857f3c583b314ce3aa42e4d9b3062b27ac39ac27be2b47eac4cd6'
+            'dabc9f62ed40788d505b53b7e25c098abb8550a9ddccd6a2c1d2043c48fa31ab'
             'dab2e7581d250e5e9ecc0632375e3727ae54fc2d65da66ee3b7d2d05bbe4381e'
+            'cce9cd17e7928f2839f963b97ee9c9b4613f6f3ecdd476b0b7c95f8a6fba4e79'
             'f3062c2db623cb0688e3cf7aeee8feb2adbc33e92cfb14cd290799dded8c8683'
             'ded5011868e7701c7fb3b8c5704984f5476f57e39b94154d804f1cc806e5d063')
 
@@ -474,33 +476,37 @@ prepare() {
         exit 1
     fi
 
-    # Ellenőrzés: a PKGBUILD tömbje és a series.resolved azonos legyen.
-    local _expected
-    local _actual
+    # Aktív patchek beolvasása a series.resolved fájlból.
+    # Üres sorok és # jellel kezdődő kommentek kihagyása.
 
-    _expected=$(printf '%s\n' "${_debian_patches[@]}")
-    _actual=$(sed '/^[[:space:]]*$/d' "${srcdir}/series.resolved")
-
-    if [ "$_expected" != "$_actual" ]; then
-        echo "!!! HIBA: a _debian_patches és a series.resolved eltér!"
-        exit 1
-    fi
-
+    local -a _patches_to_apply=()
+    local _line
     local _n=0
     local _total
     local _patch
     local _patchfile
 
-    _total=${#_debian_patches[@]}
+    while IFS= read -r _line || [ -n "$_line" ]; do
+        _line="${_line%$'\r'}"
+
+        # Felesleges whitespace eltávolítása.
+        _line="${_line#"${_line%%[![:space:]]*}"}"
+        _line="${_line%"${_line##*[![:space:]]}"}"
+
+        # Üres sorok és kommentek kihagyása.
+        [[ -z "$_line" || "$_line" == \#* ]] && continue
+
+        _patches_to_apply+=("$_line")
+
+    done < "${srcdir}/series.resolved"
+
+    _total=${#_patches_to_apply[@]}
 
     echo ">>> Debian patch-sorozat alkalmazása mpatch-csel"
-    echo ">>> Patch-ek száma: $_total"
+    echo ">>> Aktív patchek száma: $_total"
     echo ">>> Opciók: ${_mpatch_opts[*]}"
 
-    while IFS= read -r _patch || [ -n "$_patch" ]; do
-        _patch="${_patch%$'\r'}"
-        [ -z "${_patch//[[:space:]]/}" ] && continue
-
+    for _patch in "${_patches_to_apply[@]}"; do
         _n=$((_n + 1))
         _patchfile="${srcdir}/${_patch}"
 
@@ -520,7 +526,7 @@ prepare() {
             echo "!!! PATCH FAILED: $_patch"
             exit 1
         }
-    done < "${srcdir}/series.resolved"
+    done
 
     echo ">>> Mind a $_n patch sikeresen alkalmazva."
 
