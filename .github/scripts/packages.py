@@ -57,7 +57,7 @@ LOCAL_PACKAGES = [
     "linux66-rt-nvidia-470xx",
     "linux73-nvidia-470xx",
     "linux74-nvidia-470xx",
-#    "linux-next-nvidia-470xx",
+    "linux-next-nvidia-470xx",
     "linux612-nvidia-470xx",
     "linux612-rt-nvidia-470xx",
     "linux618-nvidia-470xx",
