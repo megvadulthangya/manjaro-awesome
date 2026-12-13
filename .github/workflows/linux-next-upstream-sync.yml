@@ -1,0 +1,90 @@
+name: Update linux-next commit
+
+on:
+  schedule:
+    - cron: '30 2 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Share the main-branch write lock with the kernel watcher and builder.
+concurrency:
+  group: ${{ github.repository }}-main-write
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update linux-next source commit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.LINK_PUSH_TOKEN }}
+
+      - name: Update pinned linux-next commit
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          PKGBUILD="linux-next/PKGBUILD"
+          UPSTREAM="https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git"
+
+          if [[ ! -f "${PKGBUILD}" ]]; then
+            echo "::error::Missing ${PKGBUILD}"
+            exit 1
+          fi
+
+          echo "Fetching the current linux-next HEAD..."
+          ls_remote="$(git ls-remote --symref "${UPSTREAM}" HEAD)"
+
+          latest_commit="$(
+            awk '$2 == "HEAD" && $1 ~ /^[0-9a-f]{40}$/ { print $1; exit }' <<< "${ls_remote}"
+          )"
+
+          if [[ ! "${latest_commit}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not obtain a valid 40-character HEAD commit from ${UPSTREAM}"
+            printf '%s\n' "${ls_remote}"
+            exit 1
+          fi
+
+          if [[ "$(grep -c '^_commit=' "${PKGBUILD}")" -ne 1 ]]; then
+            echo "::error::Expected exactly one _commit assignment in ${PKGBUILD}"
+            exit 1
+          fi
+
+          current_commit="$(
+            sed -nE 's/^_commit=([0-9a-f]{40})$/\1/p' "${PKGBUILD}"
+          )"
+
+          if [[ ! "${current_commit}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::The existing _commit value is not a valid 40-character lowercase Git hash"
+            exit 1
+          fi
+
+          echo "Current commit: ${current_commit}"
+          echo "Latest commit:  ${latest_commit}"
+
+          if [[ "${current_commit}" == "${latest_commit}" ]]; then
+            echo "linux-next is already up to date. No commit is needed."
+            exit 0
+          fi
+
+          sed -i -E "s/^_commit=[0-9a-f]{40}$/_commit=${latest_commit}/" "${PKGBUILD}"
+
+          if ! grep -Fxq "_commit=${latest_commit}" "${PKGBUILD}"; then
+            echo "::error::Failed to update the _commit assignment"
+            exit 1
+          fi
+
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add "${PKGBUILD}"
+          git commit -m "linux-next: update upstream commit"
+          git push origin HEAD:main
