@@ -103,9 +103,9 @@ build() {
             # Theora
             '-DTHEORA_LIBRARY=/usr/lib32/libtheora.so'
             '-DTHEORA_INCLUDE_DIR=/usr/include/theora'
-            # JPEG-Turbo
-            '-DJPEGTURBO_LIBRARY=/usr/lib32/libjpeg.so'
-            '-DJPEGTURBO_INCLUDE_DIR=/usr/include'
+            # JPEG
+            '-DJPEG_LIBRARY=/usr/lib32/libjpeg.so'
+            '-DJPEG_INCLUDE_DIR=/usr/include'
             # Freetype
             '-DFREETYPE_LIBRARY=/usr/lib32/libfreetype.so'
             '-DFREETYPE_INCLUDE_DIR=/usr/include/freetype2'
