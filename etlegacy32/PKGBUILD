@@ -1,4 +1,4 @@
-# Maintainer: Rohambili
+# Maintainer: Aciz <...>
 # ET:Legacy 32 bit cross-compiled változat a 32 bit-only modok kompatibilitásához.
 # x86_64 rendszeren a [multilib] engedélyezése és a multilib-devel telepítése szükséges.
 # A motor dinamikusan fordul, a hivatalos előre lefordított mod könyvtárakat a bináris csomag adja.
@@ -44,7 +44,7 @@ makedepends_i686=('alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew' 'libjpeg-turbo
                   'libvorbis' 'sdl2' 'minizip' 'openal' 'libtheora' 'sqlite' 'cjson')
 makedepends_x86_64=('lib32-alsa-lib' 'lib32-curl' 'lib32-freetype2' 'lib32-gcc-libs'
                     'lib32-glew' 'glew' 'lib32-libjpeg-turbo' 'lib32-libvorbis'
-                    'lib32-sdl2' 'sdl2' 'lib32-minizip' 'lib32-openal'
+                    'lib32-sdl2' 'sdl2' 'lib32-minizip' 'lib32-openal' 'openal'
                     'lib32-libtheora' 'lib32-sqlite' 'lib32-cjson')
 
 source=("${_pkgbase}-${_ver}.tar.gz::https://github.com/etlegacy/${_pkgbase}/archive/v${_ver}.tar.gz"
@@ -71,8 +71,8 @@ build() {
         )
     else
         # 32 bites cross-compile x86_64-en.
-        # A FindGLEW.cmake és FindSDL2.cmake nem keresik a /usr/lib32-t,
-        # ezért explicit megadjuk a könyvtár- és include-útvonalakat.
+        # A FindGLEW.cmake, FindSDL2.cmake és FindOpenAL.cmake nem keresik
+        # a /usr/lib32-t, ezért explicit megadjuk a könyvtár- és include-útvonalakat.
         cmakeopts+=(
             '-DCMAKE_LIBRARY_PATH=/usr/lib32'
             '-DCMAKE_PREFIX_PATH=/usr/lib32/cmake'
@@ -81,6 +81,8 @@ build() {
             '-DGLEW_INCLUDE_PATH=/usr/include'
             '-DSDL2_LIBRARY=/usr/lib32/libSDL2.so'
             '-DSDL2_INCLUDE_DIR=/usr/include/SDL2'
+            '-DOPENAL_LIBRARY=/usr/lib32/libopenal.so'
+            '-DOPENAL_INCLUDE_DIR=/usr/include/AL'
         )
     fi
 
