@@ -41,11 +41,11 @@ url="http://www.etlegacy.com/"
 license=('GPL3' 'custom')
 makedepends=('cmake' 'zip')
 makedepends_i686=('alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew' 'libjpeg-turbo'
-                  'libvorbis' 'sdl2' 'minizip' 'openal' 'libtheora' 'sqlite' 'cjson')
+                  'libvorbis' 'libogg' 'sdl2' 'minizip' 'openal' 'libtheora' 'sqlite' 'cjson')
 makedepends_x86_64=('lib32-alsa-lib' 'lib32-curl' 'lib32-freetype2' 'lib32-gcc-libs'
                     'lib32-glew' 'glew' 'lib32-libjpeg-turbo' 'lib32-libvorbis'
-                    'lib32-sdl2' 'sdl2' 'lib32-minizip' 'lib32-openal' 'openal'
-                    'lib32-libtheora' 'lib32-sqlite' 'lib32-cjson')
+                    'libvorbis' 'libogg' 'lib32-sdl2' 'sdl2' 'lib32-minizip'
+                    'lib32-openal' 'openal' 'lib32-libtheora' 'lib32-sqlite' 'lib32-cjson')
 
 source=("${_pkgbase}-${_ver}.tar.gz::https://github.com/etlegacy/${_pkgbase}/archive/v${_ver}.tar.gz"
         "${_pkgbase}-binary-${_bver}.tar.gz::https://www.etlegacy.com/download/file/${_bver}")
@@ -71,7 +71,7 @@ build() {
         )
     else
         # 32 bites cross-compile x86_64-en.
-        # A FindGLEW.cmake, FindSDL2.cmake és FindOpenAL.cmake nem keresik
+        # A FindGLEW, FindSDL2, FindOpenAL és FindVorbis modulok nem keresik
         # a /usr/lib32-t, ezért explicit megadjuk a könyvtár- és include-útvonalakat.
         cmakeopts+=(
             '-DCMAKE_LIBRARY_PATH=/usr/lib32'
@@ -83,6 +83,11 @@ build() {
             '-DSDL2_INCLUDE_DIR=/usr/include/SDL2'
             '-DOPENAL_LIBRARY=/usr/lib32/libopenal.so'
             '-DOPENAL_INCLUDE_DIR=/usr/include/AL'
+            '-DOGG_INCLUDE_DIR=/usr/include/ogg'
+            '-DVORBIS_INCLUDE_DIR=/usr/include/vorbis'
+            '-DOGG_LIBRARY=/usr/lib32/libogg.so'
+            '-DVORBIS_LIBRARY=/usr/lib32/libvorbis.so'
+            '-DVORBIS_FILE_LIBRARY=/usr/lib32/libvorbisfile.so'
         )
     fi
 
@@ -107,7 +112,7 @@ package_etlegacy32() {
     pkgdesc="Wolfenstein: Enemy Territory 2.60b compatible client/server (etlegacy engine, 32 bit)"
     depends=('etlegacy32-mod')
     depends_i686=('alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew' 'libjpeg-turbo'
-                  'libvorbis' 'lua' 'sdl2' 'minizip' 'openal' 'libtheora' 'sqlite' 'cjson')
+                  'libvorbis' 'libogg' 'lua' 'sdl2' 'minizip' 'openal' 'libtheora' 'sqlite' 'cjson')
     depends_x86_64=('lib32-alsa-lib' 'lib32-curl' 'lib32-freetype2' 'lib32-gcc-libs'
                     'lib32-glew' 'lib32-libjpeg-turbo' 'lib32-libvorbis' 'lib32-lua'
                     'lib32-sdl2' 'lib32-minizip' 'lib32-openal' 'lib32-libtheora'
