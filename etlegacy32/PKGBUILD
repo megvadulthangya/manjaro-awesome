@@ -42,10 +42,15 @@ license=('GPL3' 'custom')
 makedepends=('cmake' 'zip')
 makedepends_i686=('alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew' 'libjpeg-turbo'
                   'libvorbis' 'libogg' 'sdl2' 'minizip' 'openal' 'libtheora' 'sqlite' 'cjson')
-makedepends_x86_64=('lib32-alsa-lib' 'lib32-curl' 'lib32-freetype2' 'lib32-gcc-libs'
-                    'lib32-glew' 'glew' 'lib32-libjpeg-turbo' 'lib32-libvorbis'
-                    'libvorbis' 'libogg' 'lib32-sdl2' 'sdl2' 'lib32-minizip'
-                    'lib32-openal' 'openal' 'lib32-libtheora' 'lib32-sqlite' 'lib32-cjson')
+makedepends_x86_64=('lib32-alsa-lib' 'alsa-lib' 'lib32-curl' 'curl' 'lib32-freetype2' 'freetype2'
+                    'lib32-gcc-libs' 'lib32-glew' 'glew' 'lib32-libjpeg-turbo' 'libjpeg-turbo'
+                    'lib32-libvorbis' 'libvorbis' 'lib32-libogg' 'libogg'
+                    'lib32-sdl2' 'sdl2' 'lib32-minizip' 'minizip'
+                    'lib32-openal' 'openal' 'lib32-libtheora' 'libtheora'
+                    'lib32-sqlite' 'sqlite' 'lib32-cjson' 'cjson'
+                    'lib32-libpng' 'libpng' 'lib32-zlib' 'zlib'
+                    'lib32-libx11' 'libx11' 'lib32-mesa' 'mesa'
+                    'lib32-lua' 'lua' 'lib32-geoip' 'geoip')
 
 source=("${_pkgbase}-${_ver}.tar.gz::https://github.com/etlegacy/${_pkgbase}/archive/v${_ver}.tar.gz"
         "${_pkgbase}-binary-${_bver}.tar.gz::https://www.etlegacy.com/download/file/${_bver}")
@@ -71,23 +76,72 @@ build() {
         )
     else
         # 32 bites cross-compile x86_64-en.
-        # A FindGLEW, FindSDL2, FindOpenAL és FindVorbis modulok nem keresik
-        # a /usr/lib32-t, ezért explicit megadjuk a könyvtár- és include-útvonalakat.
+        # A Find*.cmake modulok nem keresik a /usr/lib32-t és a natív include
+        # útvonalakat, ezért az összes érintett változót explicit megadjuk.
         cmakeopts+=(
             '-DCMAKE_LIBRARY_PATH=/usr/lib32'
             '-DCMAKE_PREFIX_PATH=/usr/lib32/cmake'
             '-DCROSS_COMPILE32=1'
+            '-DCMAKE_FIND_ROOT_PATH=/usr/lib32'
+            '-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY'
+            '-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH'
+            # GLEW
             '-DGLEW_LIBRARY=/usr/lib32/libGLEW.so'
             '-DGLEW_INCLUDE_PATH=/usr/include'
+            # SDL2
             '-DSDL2_LIBRARY=/usr/lib32/libSDL2.so'
             '-DSDL2_INCLUDE_DIR=/usr/include/SDL2'
+            # OpenAL
             '-DOPENAL_LIBRARY=/usr/lib32/libopenal.so'
             '-DOPENAL_INCLUDE_DIR=/usr/include/AL'
+            # Ogg / Vorbis
             '-DOGG_INCLUDE_DIR=/usr/include/ogg'
             '-DVORBIS_INCLUDE_DIR=/usr/include/vorbis'
             '-DOGG_LIBRARY=/usr/lib32/libogg.so'
             '-DVORBIS_LIBRARY=/usr/lib32/libvorbis.so'
             '-DVORBIS_FILE_LIBRARY=/usr/lib32/libvorbisfile.so'
+            # Theora
+            '-DTHEORA_LIBRARY=/usr/lib32/libtheora.so'
+            '-DTHEORA_INCLUDE_DIR=/usr/include/theora'
+            # JPEG-Turbo
+            '-DJPEGTURBO_LIBRARY=/usr/lib32/libjpeg.so'
+            '-DJPEGTURBO_INCLUDE_DIR=/usr/include'
+            # Freetype
+            '-DFREETYPE_LIBRARY=/usr/lib32/libfreetype.so'
+            '-DFREETYPE_INCLUDE_DIR=/usr/include/freetype2'
+            # ZLIB
+            '-DZLIB_LIBRARY=/usr/lib32/libz.so'
+            '-DZLIB_INCLUDE_DIR=/usr/include'
+            # PNG
+            '-DPNG_LIBRARY=/usr/lib32/libpng.so'
+            '-DPNG_INCLUDE_DIR=/usr/include'
+            # X11
+            '-DX11_LIBRARY=/usr/lib32/libX11.so'
+            '-DX11_INCLUDE_DIR=/usr/include/X11'
+            # OpenGL
+            '-DOPENGL_LIBRARY=/usr/lib32/libGL.so'
+            '-DOPENGL_INCLUDE_DIR=/usr/include/GL'
+            # SQLite3
+            '-DSQLITE3_LIBRARY=/usr/lib32/libsqlite3.so'
+            '-DSQLITE3_INCLUDE_DIR=/usr/include'
+            # CJSON
+            '-DCJSON_LIBRARY=/usr/lib32/libcjson.so'
+            '-DCJSON_INCLUDE_DIR=/usr/include/cjson'
+            # ALSA
+            '-DALSA_LIBRARY=/usr/lib32/libasound.so'
+            '-DALSA_INCLUDE_DIR=/usr/include/alsa'
+            # CURL
+            '-DCURL_LIBRARY=/usr/lib32/libcurl.so'
+            '-DCURL_INCLUDE_DIR=/usr/include/curl'
+            # Minizip
+            '-DMINIZIP_LIBRARY=/usr/lib32/libminizip.so'
+            '-DMINIZIP_INCLUDE_DIR=/usr/include/minizip'
+            # Lua
+            '-DLUA_LIBRARY=/usr/lib32/liblua5.4.so'
+            '-DLUA_INCLUDE_DIR=/usr/include/lua5.4'
+            # GeoIP
+            '-DGEOIP_LIBRARY=/usr/lib32/libGeoIP.so'
+            '-DGEOIP_INCLUDE_DIR=/usr/include'
         )
     fi
 
