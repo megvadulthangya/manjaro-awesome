@@ -1,4 +1,4 @@
-# Maintainer: Aciz <...>
+# Maintainer: Rohambili
 # ET:Legacy 32 bit cross-compiled változat a 32 bit-only modok kompatibilitásához.
 # x86_64 rendszeren a [multilib] engedélyezése és a multilib-devel telepítése szükséges.
 # A motor dinamikusan fordul, a hivatalos előre lefordított mod könyvtárakat a bináris csomag adja.
@@ -22,7 +22,6 @@ else
     : "${_ver:=2.86.2}"
 
     # A Linux i386 archívum fájl-ID-jának kinyerése a letöltési oldalról.
-    # A "Linux i386" szakaszban az "archive" linket keressük, és annak ID-jét vesszük.
     _bver=$(curl -fsSL --retry 3 --retry-delay 2 --retry-connrefused --max-time 30 \
         "https://www.etlegacy.com/download" 2>/dev/null \
         | grep -A 1 -i "Linux i386" \
@@ -44,8 +43,9 @@ makedepends=('cmake' 'zip')
 makedepends_i686=('alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew' 'libjpeg-turbo'
                   'libvorbis' 'sdl2' 'minizip' 'openal' 'libtheora' 'sqlite' 'cjson')
 makedepends_x86_64=('lib32-alsa-lib' 'lib32-curl' 'lib32-freetype2' 'lib32-gcc-libs'
-                    'lib32-glew' 'lib32-libjpeg-turbo' 'lib32-libvorbis' 'lib32-sdl2'
-                    'lib32-minizip' 'lib32-openal' 'lib32-libtheora' 'lib32-sqlite' 'lib32-cjson')
+                    'lib32-glew' 'glew' 'lib32-libjpeg-turbo' 'lib32-libvorbis'
+                    'lib32-sdl2' 'lib32-minizip' 'lib32-openal' 'lib32-libtheora'
+                    'lib32-sqlite' 'lib32-cjson')
 
 source=("${_pkgbase}-${_ver}.tar.gz::https://github.com/etlegacy/${_pkgbase}/archive/v${_ver}.tar.gz"
         "${_pkgbase}-binary-${_bver}.tar.gz::https://www.etlegacy.com/download/file/${_bver}")
@@ -70,10 +70,15 @@ build() {
             '-DCROSS_COMPILE32=0'
         )
     else
+        # 32 bites cross-compile x86_64-en.
+        # A FindGLEW.cmake nem keresi a /usr/lib32-t, ezért explicit megadjuk
+        # a GLEW_LIBRARY és GLEW_INCLUDE_PATH változókat.
         cmakeopts+=(
             '-DCMAKE_LIBRARY_PATH=/usr/lib32'
             '-DCMAKE_PREFIX_PATH=/usr/lib32/cmake'
             '-DCROSS_COMPILE32=1'
+            '-DGLEW_LIBRARY=/usr/lib32/libGLEW.so'
+            '-DGLEW_INCLUDE_PATH=/usr/include'
         )
     fi
 
