@@ -2,7 +2,7 @@
 
 _pkgname="ComfyUI"
 pkgname="comfyui-git"
-pkgver=r6597.1d52500c
+pkgver=r6598.2fc21574
 pkgrel=1
 pkgdesc="ComfyUI GUI - Git version"
 arch=('x86_64')
