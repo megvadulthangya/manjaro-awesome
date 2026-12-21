@@ -302,8 +302,8 @@ class PackageBuilder:
 
                 # NEW: Only check completeness if versions are equal (not when remote is newer)
                 # Get full remote version string for comparison
-                remote_full_version = remote_version
-                source_full_version = source_version
+                remote_full_version = self.version_manager.normalize_version_string(remote_version)
+                source_full_version = self.version_manager.normalize_version_string(source_version)
 
                 # Compare versions directly to determine if they're equal
                 if remote_full_version == source_full_version:

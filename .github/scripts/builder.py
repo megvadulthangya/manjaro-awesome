@@ -468,7 +468,35 @@ class PackageBuilderOrchestrator:
         for pkg_name in local_packages:
             pkg_dir = self.repo_root / pkg_name
             if pkg_dir.exists():
-                remote_version = self.version_tracker.get_remote_version(pkg_name, [])
+                # Resolve the VPS version using the actual output package names.
+                # The directory name is the pkgbase and may not exist as an
+                # artifact name when the PKGBUILD creates split packages.
+                pkgbuild_content = ManifestFactory.get_pkgbuild(str(pkg_dir))
+                pkg_names = (
+                    ManifestFactory.extract_pkgnames(pkgbuild_content)
+                    if pkgbuild_content else []
+                )
+                if not pkg_names:
+                    pkg_names = [pkg_name]
+
+                remote_versions = {
+                    name: self.version_tracker.get_remote_version(name, [])
+                    for name in pkg_names
+                }
+                versions = list(remote_versions.values())
+
+                # A split PKGBUILD has one shared build version. Only use a
+                # remote version when every output package exists and agrees.
+                if versions and all(versions) and len(set(versions)) == 1:
+                    remote_version = versions[0]
+                else:
+                    remote_version = None
+                    if len(pkg_names) > 1:
+                        logger.info(
+                            f"REMOTE_SPLIT_VERSION_INCOMPLETE pkgbase={pkg_name} "
+                            f"packages={remote_versions}; forcing build"
+                        )
+
                 local_packages_with_versions.append((pkg_dir, remote_version))
             else:
                 logger.warning(f"Local package directory not found: {pkg_name}")
