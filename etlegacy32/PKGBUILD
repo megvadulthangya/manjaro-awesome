@@ -9,7 +9,7 @@
 # version matching to become ambiguous.
 
 pkgname=('etlegacy32' 'etlegacy32-mod')
-pkgver=2.80.2
+pkgver=2.86.2
 pkgrel=1
 
 # Preserve the versions selected during the first PKGBUILD load. makepkg may
