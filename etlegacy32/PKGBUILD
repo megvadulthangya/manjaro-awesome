@@ -54,26 +54,40 @@ arch=('i686' 'x86_64')
 url="https://www.etlegacy.com/"
 license=('GPL3' 'custom')
 
+# The Manjaro builder currently consumes only the common makedepends array,
+# not makedepends_i686/makedepends_x86_64. Select the host-specific list here
+# so dependency installation sees the 32-bit libraries before CMake runs.
 makedepends=('cmake' 'zip' 'curl')
-makedepends_i686=(
-    'alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew'
-    'libjpeg-turbo' 'libogg' 'libpng' 'libtheora' 'libvorbis'
-    'lua' 'mesa' 'minizip' 'openal' 'openssl' 'sdl2'
-    'sqlite' 'cjson' 'zlib' 'libx11'
-)
-makedepends_x86_64=(
-    # Native headers and build-time tools.
-    'alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew'
-    'libjpeg-turbo' 'libogg' 'libpng' 'libtheora' 'libvorbis'
-    'lua' 'mesa' 'minizip' 'openal' 'openssl' 'sdl2'
-    'sqlite' 'cjson' 'zlib' 'libx11'
-    # 32-bit libraries used by the cross-compiled engine.
-    'lib32-alsa-lib' 'lib32-curl' 'lib32-freetype2' 'lib32-gcc-libs'
-    'lib32-glew' 'lib32-libjpeg-turbo' 'lib32-libogg' 'lib32-libpng'
-    'lib32-libtheora' 'lib32-libvorbis' 'lib32-lua' 'lib32-mesa'
-    'lib32-minizip' 'lib32-openal' 'lib32-openssl' 'lib32-sdl2'
-    'lib32-sqlite' 'lib32-cjson' 'lib32-zlib' 'lib32-libx11'
-)
+case "${CARCH:-$(uname -m)}" in
+    x86_64)
+        makedepends+=(
+            # Native headers and build-time tools.
+            'alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew'
+            'libjpeg-turbo' 'libogg' 'libpng' 'libtheora' 'libvorbis'
+            'lua' 'mesa' 'minizip' 'openal' 'openssl' 'sdl2'
+            'sqlite' 'cjson' 'zlib' 'libx11'
+
+            # 32-bit libraries used by the cross-compiled engine.
+            'lib32-alsa-lib' 'lib32-curl' 'lib32-freetype2' 'lib32-gcc-libs'
+            'lib32-glew' 'lib32-libjpeg-turbo' 'lib32-libogg' 'lib32-libpng'
+            'lib32-libtheora' 'lib32-libvorbis' 'lib32-lua' 'lib32-mesa'
+            'lib32-minizip' 'lib32-openal' 'lib32-openssl' 'lib32-sdl2'
+            'lib32-sqlite' 'lib32-cjson' 'lib32-zlib' 'lib32-libx11'
+        )
+        ;;
+    i686)
+        makedepends+=(
+            'alsa-lib' 'curl' 'freetype2' 'gcc-libs' 'glew'
+            'libjpeg-turbo' 'libogg' 'libpng' 'libtheora' 'libvorbis'
+            'lua' 'mesa' 'minizip' 'openal' 'openssl' 'sdl2'
+            'sqlite' 'cjson' 'zlib' 'libx11'
+        )
+        ;;
+    *)
+        printf 'ERROR: Unsupported build architecture: %s\n' "${CARCH:-$(uname -m)}" >&2
+        return 1
+        ;;
+esac
 
 source=("${_pkgbase}-${_ver}.tar.gz::https://github.com/etlegacy/${_pkgbase}/archive/v${_ver}.tar.gz"
         "${_pkgbase}-binary-${_bver}.tar.gz::https://www.etlegacy.com/download/file/${_bver}")
