@@ -10,7 +10,7 @@
 
 pkgname=('etlegacy32' 'etlegacy32-mod')
 pkgver=2.86.2
-pkgrel=1
+pkgrel=2
 
 # Preserve the versions selected during the first PKGBUILD load. makepkg may
 # source this file again during fakeroot packaging, and both source archives
@@ -160,7 +160,7 @@ package_etlegacy32() {
         'lib32-glew' 'lib32-libjpeg-turbo' 'lib32-libogg' 'lib32-libpng'
         'lib32-libtheora' 'lib32-libvorbis' 'lib32-lua' 'lib32-mesa'
         'lib32-minizip' 'lib32-openal' 'lib32-openssl' 'lib32-sdl2'
-        'lib32-sqlite' 'lib32-cjson' 'lib32-zlib' 'lib32-libx11'
+        'lib32-sqlite' 'lib32-cjson' 'lib32-zlib' 'lib32-libx11' 'lib32-libpulse'
     )
     provides=('etlegacy')
     conflicts=('etlegacy')
