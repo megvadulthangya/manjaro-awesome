@@ -130,6 +130,12 @@ LOCAL_PACKAGES = [
 # AUR packages (from Arch User Repository)
 AUR_PACKAGES = [
     "mpatch-bin",
+    "lib32-libtheora",
+    "lib32-lua",
+    "lib32-minizip",
+    "lib32-openal",
+    "lib32-sdl2",
+    "lib32-cjson",
     "enemy-territory",
     "gpu-t-git",
     "tilix-git",
