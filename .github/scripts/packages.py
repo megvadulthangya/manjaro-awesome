@@ -31,6 +31,7 @@ LOCAL_PACKAGES = [
     "nvidia-340xx-settings",
     "nvidia-390xx-utils",
     "nvidia-470xx-utils",
+    "nvidia-580xx-utils",
     "mhwd-db",
     "lib32-nvidia-340xx-utils",
     "linux61-nvidia-340xx",
