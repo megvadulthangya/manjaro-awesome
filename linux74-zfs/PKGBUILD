@@ -1,0 +1,70 @@
+# Maintainer: Philip Müller <philm[at]manjaro[dot]org>
+# Contributor: Bernhard Landauer <bernhard@manjaro.org>
+# Modified: git master build against linux74 (Linux 7.4)
+
+_linuxprefix=linux74
+
+pkgname="${_linuxprefix}-zfs"
+pkgver=2.4.99.r2009.g29437630c6
+pkgrel=1
+pkgdesc='Kernel modules for the Zettabyte File System (git master, Linux 7.4 compatible).'
+arch=('x86_64')
+url="https://zfsonlinux.org/"
+license=('CDDL-1.0')
+groups=("${_linuxprefix}-extramodules")
+depends=("${_linuxprefix}" "zfs-utils")
+makedepends=("${_linuxprefix}-headers" "git" "autoconf" "automake" "libtool" "pkgconf" "gawk" "python")
+provides=("zfs=${pkgver}" "ZFS-MODULE=${pkgver}")
+conflicts=("${_linuxprefix}-zfs")
+options=('!strip')
+
+source=("git+https://github.com/openzfs/zfs.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "${srcdir}/zfs"
+    local ver
+    ver=$(git describe --long --tags 2>/dev/null) \
+        || ver="zfs-2.4.99-0-g$(git rev-parse --short=8 HEAD)"
+    printf '%s' "${ver}" | sed 's/^zfs-//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+    _kernver="$(cat /usr/src/${_linuxprefix}/version)"
+
+    cd "${srcdir}/zfs"
+
+    ./autogen.sh
+
+    ./configure \
+        --disable-dependency-tracking \
+        --prefix=/usr \
+        --with-config=kernel \
+        --with-linux="/usr/lib/modules/${_kernver}/build" \
+        --with-linux-obj="/usr/lib/modules/${_kernver}/build"
+
+    make -j"$(nproc)"
+}
+
+package() {
+    _kernver="$(cat /usr/src/${_linuxprefix}/version)"
+
+    cd "${srcdir}/zfs"
+
+    # DESTDIR: minden fájl (fejlécek is) a $pkgdir alá kerül
+    # INSTALL_MOD_PATH: a kernel modulok a $pkgdir/usr alá kerülnek
+    make DESTDIR="${pkgdir}" INSTALL_MOD_PATH="${pkgdir}/usr" install
+
+    local moddir="${pkgdir}/usr/lib/modules/${_kernver}"
+
+    if [[ -d "${moddir}/extra" ]]; then
+        mkdir -p "${moddir}/extramodules"
+        mv "${moddir}/extra/"* "${moddir}/extramodules/"
+        rm -rf "${moddir}/extra"
+    fi
+
+    find "${pkgdir}" -name '*.ko' -exec xz -T1 {} +
+
+    printf '%s\n' spl zfs |
+        install -Dm 644 /dev/stdin "${pkgdir}/usr/lib/modules-load.d/${pkgname}.conf"
+}
