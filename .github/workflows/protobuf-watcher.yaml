@@ -1,0 +1,71 @@
+---
+name: Protobuf Watcher (Switch)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'  # Daily at 04:00 UTC
+
+# Serialize main-branch writes (Switch, Seraph + Builder share the same lock)
+concurrency:
+  group: ${{ github.repository }}-main-write
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Switch Watches Protobuf Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    container:
+      image: manjarolinux/build:latest
+
+    env:
+      LINK_PUSH_TOKEN: ${{ secrets.LINK_PUSH_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+
+    steps:
+      - name: Checkout with PAT
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.LINK_PUSH_TOKEN }}
+
+      - name: Disable Broken Manjaro Repository Entries
+        run: |
+          sed -i 's/^\[disk\]/# [disk]/' /etc/pacman.conf
+          sed -i 's/^\[packages\]/# [packages]/' /etc/pacman.conf
+          sed -i 's|^Server = file:///build/packages|# Server = file:///build/packages|' /etc/pacman.conf
+          find /etc/pacman.d/ -type f -name "*.conf" -exec sed -i 's/^\[disk\]/# [disk]/' {} \; 2>/dev/null || true
+          find /etc/pacman.d/ -type f -name "*.conf" -exec sed -i 's/^\[packages\]/# [packages]/' {} \; 2>/dev/null || true
+          find /etc/pacman.d/ -type f -name "*.conf" -exec sed -i 's|^Server = file:///build/packages|# Server = file:///build/packages|' {} \; 2>/dev/null || true
+
+      - name: Switch Manjaro to Testing
+        run: |
+          pacman-mirrors --api -B testing -R
+          pacman -Syy --noconfirm
+
+      - name: Bootstrap System and Ensure Runtime
+        run: |
+          cp /etc/pacman.conf /etc/pacman.conf.backup-init
+          sed -i 's/^SigLevel.*/SigLevel = Never/g' /etc/pacman.conf
+          pacman -Sy --noconfirm archlinux-keyring manjaro-keyring
+          pacman-key --init
+          pacman-key --populate archlinux manjaro
+          pacman -Syu --noconfirm --needed python git
+          mv /etc/pacman.conf.backup-init /etc/pacman.conf
+
+      - name: Run Switch
+        run: |
+          set -o pipefail
+          python3 .github/scripts/protobuf_watcher.py 2>&1 | tee switch_output.log
+
+      - name: Upload Switch Log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: switch-log-${{ github.run_id }}
+          path: switch_output.log
+          retention-days: 7
+          if-no-files-found: warn

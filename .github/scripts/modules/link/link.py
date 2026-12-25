@@ -29,12 +29,19 @@ class Link:
         self.repo_root = repo_root
         self.token = token or os.getenv('LINK_PUSH_TOKEN')
 
-    def push(self, bumped: List[Tuple[str, Path]]) -> bool:
+    def push(
+        self,
+        bumped: List[Tuple[str, Path]],
+        extra_paths: List[Path] = None,
+        commit_message: str = None,
+    ) -> bool:
         """
-        Commit Keymaker's bumps and push with PAT.
+        Commit Keymaker's bumps and any additional state files, then push with PAT.
 
         Args:
             bumped: List of (pkg_name, pkgbuild_path) tuples
+            extra_paths: Additional repository paths to include in the same commit
+            commit_message: Optional commit message override
 
         Returns:
             True if push succeeded (or nothing to do), False on failure
@@ -43,16 +50,16 @@ class Link:
             logger.error("LINK_PUSH_FAIL reason=no_token (LINK_PUSH_TOKEN env var not set)")
             return False
 
-        if not bumped:
-            logger.info("LINK_PUSH_SKIP reason=no_bumps")
+        extra_paths = extra_paths or []
+        if not bumped and not extra_paths:
+            logger.info("LINK_PUSH_SKIP reason=no_changes")
             return True
 
         # ---------------------------------------------------------------
         # DIAGNOSTIC: verify .git exists before any git operation.
         # "fatal: not in a git directory" means git could not find .git
         # via discovery from repo_root. Log the actual state so the root
-        # cause is visible in the run log (missing .git vs. broken
-        # ownership vs. symlink resolution issue).
+        # cause is visible (missing .git vs. broken ownership vs. symlink).
         # ---------------------------------------------------------------
         git_marker = self.repo_root / '.git'
         if not git_marker.exists():
@@ -104,9 +111,20 @@ class Link:
             except ValueError:
                 paths_to_add.append(str(pkgbuild_path))
 
+        for extra_path in extra_paths:
+            extra_path = Path(extra_path)
+            try:
+                rel = extra_path.relative_to(self.repo_root)
+                paths_to_add.append(str(rel))
+            except ValueError:
+                paths_to_add.append(str(extra_path))
+
         pending_dir = self.repo_root / ".pending"
-        if pending_dir.exists():
+        if bumped and pending_dir.exists():
             paths_to_add.append(".pending")
+
+        # Preserve order while avoiding duplicate git-add arguments.
+        paths_to_add = list(dict.fromkeys(paths_to_add))
 
         if not paths_to_add:
             logger.info("LINK_PUSH_SKIP reason=no_paths")
@@ -130,7 +148,13 @@ class Link:
             return True
 
         pkg_names = [name for name, _ in bumped]
-        commit_msg = f"[Keymaker -> Link] bumped and pushed: {', '.join(pkg_names)}"
+        if commit_message:
+            commit_msg = commit_message
+        elif pkg_names:
+            commit_msg = f"[Keymaker -> Link] bumped and pushed: {', '.join(pkg_names)}"
+        else:
+            extra_names = [Path(path).name for path in extra_paths]
+            commit_msg = f"[Switch -> Link] updated tracking state: {', '.join(extra_names)}"
 
         try:
             subprocess.run(
@@ -164,5 +188,5 @@ class Link:
             logger.error(f"LINK_PUSH_EXCEPTION error={e}")
             return False
 
-        logger.info(f"LINK_PUSHED pkgs={pkg_names} msg={commit_msg}")
+        logger.info(f"LINK_PUSHED pkgs={pkg_names} paths={paths_to_add} msg={commit_msg}")
         return True

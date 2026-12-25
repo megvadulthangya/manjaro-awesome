@@ -1,8 +1,8 @@
 """
-Keymaker Module - PKGBUILD version bumping for kernel modules
+Keymaker Module - PKGBUILD version bumping for watched dependencies.
 
-The Keymaker forges keys: when the kernel changes, the module's pkgrel
-must be incremented so the build system recognizes a rebuild is needed.
+The Keymaker forges the keys: when a watched dependency changes, the
+corresponding package's pkgrel is incremented so the build system rebuilds it.
 """
 
 import re
@@ -29,14 +29,22 @@ class Keymaker:
         self.repo_root = repo_root
         self.pending_dir = repo_root / self.PENDING_DIR
 
-    def bump(self, pkgbuild_path: Path, target_kernel_version: str) -> bool:
+    def bump(
+        self,
+        pkgbuild_path: Path,
+        target_version: str,
+        target_kind: str = "kernel",
+        create_pending: bool = True,
+    ) -> bool:
         """
         Bump pkgrel in PKGBUILD and create .pending marker.
 
         Args:
             pkgbuild_path: Path to PKGBUILD
-            target_kernel_version: Kernel version that triggered this bump
-                                   (stored in .pending/<pkg> for debugging)
+            target_version: Version that triggered this bump (stored in
+                            .pending/<pkg> for debugging)
+            target_kind: Trigger label used in logs (e.g. "kernel", "protobuf")
+            create_pending: Create .pending/<pkg> for workflows that consume it
 
         Returns:
             True if bump was performed, False if skipped or failed
@@ -48,7 +56,7 @@ class Keymaker:
         pkg_name = pkgbuild_path.parent.name
 
         pending_marker = self.pending_dir / pkg_name
-        if pending_marker.exists():
+        if create_pending and pending_marker.exists():
             logger.info(f"KEYMAKER_BUMP_SKIP pkg={pkg_name} reason=pending_exists")
             return False
 
@@ -89,23 +97,24 @@ class Keymaker:
             logger.error(f"KEYMAKER_BUMP_FAIL pkg={pkg_name} reason=write_error error={e}")
             return False
 
-        try:
-            self.pending_dir.mkdir(parents=True, exist_ok=True)
-            with open(pending_marker, 'w', encoding='utf-8') as f:
-                f.write(target_kernel_version + '\n')
-        except Exception as e:
-            logger.error(f"KEYMAKER_PENDING_CREATE_FAIL pkg={pkg_name} error={e}")
+        if create_pending:
             try:
-                with open(pkgbuild_path, 'w', encoding='utf-8') as f:
-                    f.write(content)
-                logger.info(f"KEYMAKER_BUMP_REVERTED pkg={pkg_name}")
-            except Exception as revert_err:
-                logger.error(f"KEYMAKER_REVERT_FAIL pkg={pkg_name} error={revert_err}")
-            return False
+                self.pending_dir.mkdir(parents=True, exist_ok=True)
+                with open(pending_marker, 'w', encoding='utf-8') as f:
+                    f.write(target_version + '\n')
+            except Exception as e:
+                logger.error(f"KEYMAKER_PENDING_CREATE_FAIL pkg={pkg_name} error={e}")
+                try:
+                    with open(pkgbuild_path, 'w', encoding='utf-8') as f:
+                        f.write(content)
+                    logger.info(f"KEYMAKER_BUMP_REVERTED pkg={pkg_name}")
+                except Exception as revert_err:
+                    logger.error(f"KEYMAKER_REVERT_FAIL pkg={pkg_name} error={revert_err}")
+                return False
 
         logger.info(
             f"KEYMAKER_BUMPED pkg={pkg_name} "
             f"pkgrel={old_pkgrel_str}->{new_pkgrel_str} "
-            f"target_kernel={target_kernel_version}"
+            f"target_{target_kind}={target_version}"
         )
         return True
