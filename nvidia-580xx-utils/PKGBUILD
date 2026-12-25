@@ -14,11 +14,11 @@ pkgrel=1
 arch=('x86_64')
 url="https://www.nvidia.com/"
 license=('LicenseRef-NVIDIA-Driver-License-Agreement')
-makedepends=('desktop-file-utils')
+makedepends=('desktop-file-utils' 'nvidia-driver-assistant')
 options=('!strip')
 _pkg="NVIDIA-Linux-x86_64-${pkgver}"
 _pkg_open="NVIDIA-kernel-module-source-${pkgver}"
-source=('mhwd-nvidia'
+source=(
         '99-ignore-abi.conf'
         'nvidia-drm-outputclass.conf'
         'nvidia-utils.sysusers'
@@ -34,8 +34,8 @@ source=('mhwd-nvidia'
         'fix-hw-cursor-kde.patch'
         '0005-uvm-Guard-bottom-half-queue-flush-on-suspend.patch'
         'Fix-build-on-Linux-7.4.patch')
-sha256sums=('ee7012863c5945d1e09e96a8196a1a0efe2077b133f46aa2ccb822d1772f0652'
-            'f770d2741f01bc12cd7a48adb9c2ee9340724b90ef65fea793ed39f6c3e88266'
+sha256sums=(
+            'f770d2747a3ba63e9fad3a3b2822d0fcfa51e0f79b5a90bd79bf08ea34b64ab07'
             'be99ff3def641bb900c2486cce96530394c5dc60548fc4642f19d3a4c784134d'
             'f77a5247a3ba63e9fad3a3b2822d0fcfa51e0f79b5a90bd79bf08ea34b64ab07'
             'e30714f9b473d810c28763d067e0b85c75f86f23618d968b49b9d1fced9a1dd6'
@@ -390,9 +390,6 @@ package_mhwd-nvidia-580xx() {
 
     install -d "$pkgdir/var/lib/mhwd/ids/pci/"
 
-    # Generate mhwd database
-    sh -e "${srcdir}/mhwd-nvidia" \
-      "${srcdir}/${_pkg}/README.txt" \
-      "${srcdir}/${_pkg}/kernel-open/nvidia/nv-kernel.o_binary" \
-      > "${pkgdir}/var/lib/mhwd/ids/pci/nvidia-580xx.ids"
+    nvidia-driver-assistant --generate-ids 580 \
+        > "${pkgdir}/var/lib/mhwd/ids/pci/nvidia-580xx.ids"
 }
