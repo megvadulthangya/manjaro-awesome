@@ -34,8 +34,7 @@ source=(
         'fix-hw-cursor-kde.patch'
         '0005-uvm-Guard-bottom-half-queue-flush-on-suspend.patch'
         'Fix-build-on-Linux-7.4.patch')
-sha256sums=(
-            'f770d2747a3ba63e9fad3a3b2822d0fcfa51e0f79b5a90bd79bf08ea34b64ab07'
+sha256sums=('f770d2741f01bc12cd7a48adb9c2ee9340724b90ef65fea793ed39f6c3e88266'
             'be99ff3def641bb900c2486cce96530394c5dc60548fc4642f19d3a4c784134d'
             'f77a5247a3ba63e9fad3a3b2822d0fcfa51e0f79b5a90bd79bf08ea34b64ab07'
             'e30714f9b473d810c28763d067e0b85c75f86f23618d968b49b9d1fced9a1dd6'
