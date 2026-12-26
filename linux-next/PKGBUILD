@@ -6,7 +6,7 @@
 _basekernel=next
 _basever=next
 _kernelname=-MANJARO
-_commit=1c7085b7b1c1af7a491a7c8275f02acb853e4045
+_commit=742bc5bf1c12d4ca86de3d45fc3347781332dd54
 _commit_short=${_commit:0:12}
 _rc=
 pkgbase=linux-next
