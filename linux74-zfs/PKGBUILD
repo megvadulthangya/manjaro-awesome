@@ -5,7 +5,7 @@
 _linuxprefix=linux74
 
 pkgname="${_linuxprefix}-zfs"
-pkgver=2.4.99.r2009.g29437630c6
+pkgver=2.4.99.r2011.gb06cc7211a
 pkgrel=1
 pkgdesc='Kernel modules for the Zettabyte File System (git master, Linux 7.4 compatible).'
 arch=('x86_64')
