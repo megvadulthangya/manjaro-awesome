@@ -1,7 +1,7 @@
 # Maintainer: Gyöngyösi Gábor <gabor at gshoots dot hu>
 
 pkgname=awesome53-git
-pkgver=4.3.1776.gf2bd0f25f
+pkgver=4.3.1777.gce8dc6514
 pkgrel=1
 pkgdesc='Highly configurable framework window manager (Lua 5.3 build)'
 arch=('i686' 'x86_64')
