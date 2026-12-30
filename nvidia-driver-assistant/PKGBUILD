@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 pkgname=nvidia-driver-assistant
-pkgver=0.68.70.10_1.ga0434f873f
+pkgver=0.68.70.10_1.g5fb6d079a4
 pkgrel=1
 pkgdesc="Detect and install the best NVIDIA driver packages for the system (Manjaro-only fork)"
 arch=('any')
