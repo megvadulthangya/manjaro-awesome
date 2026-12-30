@@ -33,7 +33,7 @@ LOCAL_PACKAGES = [
     "nvidia-470xx-utils",
     "lib32-nvidia-390xx-utils",
     "lib32-nvidia-470xx-utils",
-    "lib32-nvidia-580xx-utils",
+#    "lib32-nvidia-580xx-utils",
     "nvidia-390xx-settings",
     "nvidia-470xx-settings",
     "nvidia-580xx-utils",
