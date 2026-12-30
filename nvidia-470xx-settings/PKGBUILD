@@ -19,7 +19,7 @@ source=(nvidia-settings-${pkgver}.tar.gz::https://github.com/NVIDIA/nvidia-setti
         remove-gtk2.patch)
 sha512sums=('ffcae8ff5d525aff43a83c919b663ba125e055fe6506bb26bc2d41a2127a2721a199242fe83f74705a1f532047286be498ae18e8f01c9091d5e9edf95f94b76f'
             '91ff94736063b911c83b8876fe3e3778db82e0ffe0102036d81a3a6e872ca44a585914646fcbbbe399cd63aa17685fc7f73263ec4f4084f48768ca4d704037fa'
-            'be63333976d373ebdb7e5de7e47274399512686802f1f0929b8945c39d5e3bcdf1604bffdd27571fb0291219b9a9a402ac5bceba140e6d7684fd30e97a4dbb00')
+            'bea3c69ab002affccb8d91a7555fa4d9b03164d01a19985a7c7d3cf49836df3d7e1f585218af0357aaa68c36e424c61e14bd3d0605bb2156928c9110be9acb98')
 
 prepare() {
   cd nvidia-settings-${pkgver}

@@ -67,17 +67,14 @@ index 50031a48..68eb1406 100644
  
  ifdef BUILD_GTK3LIB
    $(call BUILD_OBJECT_LIST_WITH_DIR,$(GTK_SRC),$(GTK3LIB_DIR)): \
-@@ -277,26 +299,31 @@ endef
- # build rules
- ##############################################################################
- 
+@@ -256,18 +278,23 @@
 -.PHONY: all install NVIDIA_SETTINGS_install clean clobber
--
 +.PHONY: all
- all: $(NVIDIA_SETTINGS) $(GTK2LIB) $(GTK3LIB) $(WAYLANDLIB)
+ 
+ all: $(NVIDIA_SETTINGS) $(GTK2LIB) $(GTK3LIB)
  
 +.PHONY: install
- install: NVIDIA_SETTINGS_install NVIDIA_GTKLIB_install WAYLAND_LIB_install
+ install: NVIDIA_SETTINGS_install NVIDIA_GTKLIB_install
  
 +.PHONY: NVIDIA_GTKLIB_install
  NVIDIA_GTKLIB_install: $(GTK2LIB) $(GTK3LIB)
@@ -90,12 +87,6 @@ index 50031a48..68eb1406 100644
  	$(INSTALL) $(INSTALL_LIB_ARGS) $(GTK3LIB) \
  	    $(LIBDIR)/$(GTK3LIB_SONAME)
  endif
- 
-+.PHONY: WAYLAND_LIB_install
- WAYLAND_LIB_install: $(WAYLANDLIB)
- 	$(MKDIR) $(LIBDIR)
- 	$(INSTALL) $(INSTALL_LIB_ARGS) $(WAYLANDLIB) \
- 	    $(LIBDIR)/$(WAYLANDLIB_SONAME)
  
 +.PHONY: NVIDIA_SETTINGS_install
  NVIDIA_SETTINGS_install: $(NVIDIA_SETTINGS)
