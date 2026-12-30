@@ -36,7 +36,7 @@ _340_version_override=""
 # Optional distro.yaml override.
 # Empty: keep the value from the source repository.
 # Example: _min_official_branch="580"
-_min_official_branch=""
+_min_official_branch="580"
 
 # NVIDIA download locations.
 _nvidia_repo_base='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
