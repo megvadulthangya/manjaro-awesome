@@ -8,7 +8,7 @@
 +    std::string getNvidiaAssistantBranch(const std::string& deviceID);
 +    std::string getNvidiaConfigBranch(const std::string& configName) const;
  };
- 
+
  #endif /* MHWD_HPP_ */
 --- a/src/Mhwd.cpp
 +++ b/src/Mhwd.cpp
@@ -17,13 +17,13 @@
  #include <sys/stat.h>
  #include <sys/types.h>
 +#include <sys/wait.h>
- 
+
  #include <algorithm>
  #include <cctype>
 @@ -254,6 +255,100 @@
      return nullptr;
  }
- 
+
 +std::string Mhwd::getNvidiaAssistantBranch(const std::string& deviceID)
 +{
 +    std::string normalizedDeviceID{deviceID};
@@ -69,7 +69,7 @@
 +    }
 +    branch.erase(endpos + 1);
 +
-+    if ("current" == branch)
++    if ("current" == branch || "unsupported" == branch)
 +    {
 +        return branch;
 +    }
@@ -163,11 +163,11 @@
 +                }
 +
                  std::shared_ptr<Config> config;
- 
+
                  for (auto&& availableConfig : device->availableConfigs_)
                  {
                      if (autoConfigureNonFreeDriver || availableConfig->freedriver_)
-@@ -1109,5 +1236,65 @@
+@@ -1109,5 +1236,73 @@
                          break;
                      }
                  }
@@ -181,7 +181,15 @@
 +                    const std::string selectedBranch =
 +                            getNvidiaConfigBranch(config->name_);
 +
-+                    if (supportedBranch.empty())
++                    if ("unsupported" == supportedBranch)
++                    {
++                        consoleWriter_.printWarning(
++                                "NVIDIA Driver Assistant found a compatible MHWD profile below "
++                                "the Manjaro minimum official branch for PCI ID "
++                                + device->deviceID_ + "; skipping this device.");
++                        continue;
++                    }
++                    else if (supportedBranch.empty())
 +                    {
 +                        consoleWriter_.printWarning(
 +                                "NVIDIA Driver Assistant could not determine a supported branch for PCI ID "
@@ -217,7 +225,7 @@
 +                            consoleWriter_.printWarning(
 +                                    "MHWD selected '" + priorityConfigName
 +                                    + "' for NVIDIA PCI ID " + device->deviceID_
-+                                    + ", but supportedchips.html requires branch "
++                                    + ", but the MHWD profile database indicates branch "
 +                                    + supportedBranch
 +                                    + ". No matching MHWD config is available; skipping this device.");
 +                            continue;
@@ -227,9 +235,9 @@
 +                        consoleWriter_.printStatus(
 +                                "Correcting MHWD priority selection for NVIDIA PCI ID "
 +                                + device->deviceID_ + ": '" + priorityConfigName
-+                                + "' -> '" + config->name_ + "' (supportedchips branch "
++                                + "' -> '" + config->name_ + "' (MHWD profile branch "
 +                                + supportedBranch + ")");
 +                    }
 +                }
- 
+
                  if (nullptr == config)
