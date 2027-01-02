@@ -1,0 +1,124 @@
+# Maintainer: Gyöngyösi Gábor <gabor at gshoots dot hu>
+
+pkgbase=mhwd-nvidiagpu
+pkgname=(
+    'mhwd-nvidia'
+    'mhwd-nvidia-340xx'
+    'mhwd-nvidia-390xx'
+    'mhwd-nvidia-470xx'
+    'mhwd-nvidia-580xx'
+)
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MHWD NVIDIA PCI device IDs"
+arch=('any')
+url="https://github.com/megvadulthangya/nvidia-driver-assistant"
+license=('MIT')
+makedepends=('nvidia-driver-assistant')
+
+source=('mhwd-nvidia-ids')
+sha256sums=('1213584747f0792771fafd2173e8eb4ea84dd58b305427068e60ea4ea1f92355')
+
+# Optional manual PCI Device ID adjustments.
+# Use four-digit hexadecimal PCI Device IDs, optionally prefixed with 0x.
+# Do not use PCI Subsystem Vendor IDs or Subsystem Device IDs.
+# Additions and removals are configured independently for each branch.
+# Removals are applied after additions and take precedence.
+#
+# Example:
+# _mhwd_add_ids_340=('1abc' '2def')
+# _mhwd_remove_ids_340=('3abc')
+
+_mhwd_add_ids_340=()
+_mhwd_remove_ids_340=()
+
+_mhwd_add_ids_390=()
+_mhwd_remove_ids_390=()
+
+_mhwd_add_ids_470=()
+_mhwd_remove_ids_470=()
+
+_mhwd_add_ids_580=()
+_mhwd_remove_ids_580=()
+
+_mhwd_add_ids_latest=()
+_mhwd_remove_ids_latest=()
+
+build() {
+    mkdir -p "${srcdir}/generated-ids"
+
+    # NVIDIA 340xx
+    sh "${srcdir}/mhwd-nvidia-ids" \
+        340 \
+        "${_mhwd_add_ids_340[*]}" \
+        "${_mhwd_remove_ids_340[*]}" \
+        > "${srcdir}/generated-ids/nvidia-340xx.ids"
+
+    # NVIDIA 390xx
+    sh "${srcdir}/mhwd-nvidia-ids" \
+        390 \
+        "${_mhwd_add_ids_390[*]}" \
+        "${_mhwd_remove_ids_390[*]}" \
+        > "${srcdir}/generated-ids/nvidia-390xx.ids"
+
+    # NVIDIA 470xx
+    sh "${srcdir}/mhwd-nvidia-ids" \
+        470 \
+        "${_mhwd_add_ids_470[*]}" \
+        "${_mhwd_remove_ids_470[*]}" \
+        > "${srcdir}/generated-ids/nvidia-470xx.ids"
+
+    # NVIDIA 580xx
+    sh "${srcdir}/mhwd-nvidia-ids" \
+        580 \
+        "${_mhwd_add_ids_580[*]}" \
+        "${_mhwd_remove_ids_580[*]}" \
+        > "${srcdir}/generated-ids/nvidia-580xx.ids"
+
+    # Latest NVIDIA Production Branch
+    sh "${srcdir}/mhwd-nvidia-ids" \
+        latest \
+        "${_mhwd_add_ids_latest[*]}" \
+        "${_mhwd_remove_ids_latest[*]}" \
+        > "${srcdir}/generated-ids/nvidia.ids"
+}
+
+package_mhwd-nvidia() {
+    pkgdesc="MHWD module IDs for the latest NVIDIA driver branch"
+    depends=('mhwd')
+
+    install -Dm644 "${srcdir}/generated-ids/nvidia.ids" \
+        "${pkgdir}/var/lib/mhwd/ids/pci/nvidia.ids"
+}
+
+package_mhwd-nvidia-340xx() {
+    pkgdesc="MHWD module IDs for NVIDIA 340xx"
+    depends=('mhwd')
+
+    install -Dm644 "${srcdir}/generated-ids/nvidia-340xx.ids" \
+        "${pkgdir}/var/lib/mhwd/ids/pci/nvidia-340xx.ids"
+}
+
+package_mhwd-nvidia-390xx() {
+    pkgdesc="MHWD module IDs for NVIDIA 390xx"
+    depends=('mhwd')
+
+    install -Dm644 "${srcdir}/generated-ids/nvidia-390xx.ids" \
+        "${pkgdir}/var/lib/mhwd/ids/pci/nvidia-390xx.ids"
+}
+
+package_mhwd-nvidia-470xx() {
+    pkgdesc="MHWD module IDs for NVIDIA 470xx"
+    depends=('mhwd')
+
+    install -Dm644 "${srcdir}/generated-ids/nvidia-470xx.ids" \
+        "${pkgdir}/var/lib/mhwd/ids/pci/nvidia-470xx.ids"
+}
+
+package_mhwd-nvidia-580xx() {
+    pkgdesc="MHWD module IDs for NVIDIA 580xx"
+    depends=('mhwd')
+
+    install -Dm644 "${srcdir}/generated-ids/nvidia-580xx.ids" \
+        "${pkgdir}/var/lib/mhwd/ids/pci/nvidia-580xx.ids"
+}

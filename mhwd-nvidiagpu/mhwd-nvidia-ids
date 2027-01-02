@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+branch="${1:?Missing NVIDIA driver branch}"
+add_ids="${2-}"
+remove_ids="${3-}"
+
+set -- --generate-ids "$branch"
+
+if [ -n "$add_ids" ]; then
+    set -- "$@" --add-ids "$add_ids"
+fi
+
+if [ -n "$remove_ids" ]; then
+    set -- "$@" --remove-ids "$remove_ids"
+fi
+
+exec nvidia-driver-assistant "$@"
